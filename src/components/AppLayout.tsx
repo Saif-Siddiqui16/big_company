@@ -300,6 +300,12 @@ export const AppLayout: React.FC = () => {
               <LogoutOutlined style={{ fontSize: 20, color: '#ef4444' }} />
               <span className="text-red-500 font-medium">Logout</span>
             </div>
+
+            <div className="px-4 pt-3 pb-2 flex items-center gap-3 text-xs text-gray-400">
+              <a href="/privacy-policy" className="hover:text-gray-600">Privacy Policy</a>
+              <span>•</span>
+              <a href="/terms-of-service" className="hover:text-gray-600">Terms of Service</a>
+            </div>
           </div>
         </Drawer>
 
@@ -425,6 +431,13 @@ export const AppLayout: React.FC = () => {
             onClick: () => handleMenuClick(item.path),
           }))}
         />
+        {!collapsed && (
+          <div style={{ padding: '12px 16px', fontSize: 11, color: '#9ca3af', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <a href="/privacy-policy" style={{ color: '#6b7280' }}>Privacy Policy</a>
+            <span>•</span>
+            <a href="/terms-of-service" style={{ color: '#6b7280' }}>Terms of Service</a>
+          </div>
+        )}
       </Sider>
 
       <Layout style={{ marginLeft: collapsed ? 80 : 200, transition: 'margin-left 0.2s' }}>

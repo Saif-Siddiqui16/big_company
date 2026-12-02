@@ -96,6 +96,12 @@ export const consumerApi = {
   confirmDelivery: (id: string) => api.post(`/store/orders/${id}/confirm-delivery`),
   createOrder: (data: { retailerId: string; items: any[]; paymentMethod: string; total: number; phone?: string; meterId?: string; cardId?: number }) => api.post('/store/orders', data),
 
+  // Cross-platform Cart Sync
+  getSyncedCart: () => api.get('/store/cart'),
+  upsertSyncedCartItem: (data: { productId: number | string; retailerId?: number | string; quantity: number }) =>
+    api.put('/store/cart', data),
+  clearSyncedCart: () => api.delete('/store/cart'),
+
   // Wallet
   getWallet: () => api.get("/store/wallet/balance"), // Legacy route
   getWallets: () => api.get("/store/wallets"), // Get all wallets (dashboard + credit)

@@ -88,6 +88,8 @@ import EmailMonitoringPage from './pages/admin/EmailMonitoringPage';
 import EmailTemplateManagementPage from './pages/admin/EmailTemplateManagementPage';
 import ContentManagementPage from './pages/admin/ContentManagementPage';
 import NewsPage from './pages/NewsPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { TermsOfServicePage } from './pages/TermsOfServicePage';
 
 // Placeholder for pages not yet implemented
 const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
@@ -113,6 +115,8 @@ function App() {
             {/* Public Routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/news" element={<NewsPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms-of-service" element={<TermsOfServicePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/auth/register" element={<RegisterPage />} />
             <Route path="/admin/login" element={<AdminLoginPage />} />

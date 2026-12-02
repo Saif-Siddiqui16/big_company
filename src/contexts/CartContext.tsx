@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { consumerApi } from '../services/apiService';
+import { useAuth } from './AuthContext';
 
 export interface CartItem {
   id: string;
@@ -40,6 +42,7 @@ const CART_STORAGE_KEY = 'bigcompany_cart';
 const RETAILER_STORAGE_KEY = 'bigcompany_selected_retailer';
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated, user } = useAuth();
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
@@ -58,6 +61,43 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  const refreshCartFromServer = useCallback(async () => {
+    if (!isAuthenticated || user?.role !== 'consumer') return;
+    try {
+      const res = await consumerApi.getSyncedCart();
+      if (res.data?.success && Array.isArray(res.data.items)) {
+        setItems(
+          res.data.items.map((item: any) => ({
+            id: String(item.productId || item.id),
+            productId: String(item.productId || item.id),
+            name: item.name,
+            price: Number(item.price) || 0,
+            quantity: Number(item.quantity) || 1,
+            image: item.image,
+          }))
+        );
+      }
+    } catch {
+      // Non-fatal fallback to localStorage if backend cart is unavailable
+    }
+  }, [isAuthenticated, user?.role]);
+
+  // Load synced cart on login/mount and when browser tab regains focus
+  useEffect(() => {
+    refreshCartFromServer();
+    const handleFocus = () => refreshCartFromServer();
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [refreshCartFromServer]);
+
+  // Clear local UI cache on logout (never delete server cart on logout)
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setItems([]);
+      localStorage.removeItem(CART_STORAGE_KEY);
+    }
+  }, [isAuthenticated]);
+
   // Persist cart to localStorage
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
@@ -75,45 +115,85 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  const addItem = useCallback((item: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
-    setItems((prev) => {
-      const existingIndex = prev.findIndex((i) => i.productId === item.productId);
-      if (existingIndex >= 0) {
-        const newItems = [...prev];
-        newItems[existingIndex].quantity += item.quantity || 1;
-        return newItems;
-      }
-      return [...prev, { ...item, quantity: item.quantity || 1 }];
-    });
-  }, []);
+  const syncItemToServer = useCallback(
+    (productId: string, quantity: number) => {
+      if (!isAuthenticated || user?.role !== 'consumer') return;
+      consumerApi
+        .upsertSyncedCartItem({
+          productId: Number(productId) || productId,
+          retailerId: selectedRetailer?.id ? Number(selectedRetailer.id) : undefined,
+          quantity,
+        })
+        .catch(() => {});
+    },
+    [isAuthenticated, user?.role, selectedRetailer?.id]
+  );
 
-  const removeItem = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((item) => item.productId !== productId));
-  }, []);
+  const addItem = useCallback(
+    (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
+      const addQty = item.quantity || 1;
+      setItems((prev) => {
+        const existingIndex = prev.findIndex((i) => i.productId === item.productId);
+        let nextQty = addQty;
+        let nextItems: CartItem[];
+        if (existingIndex >= 0) {
+          nextItems = [...prev];
+          nextQty = nextItems[existingIndex].quantity + addQty;
+          nextItems[existingIndex] = { ...nextItems[existingIndex], quantity: nextQty };
+        } else {
+          nextItems = [...prev, { ...item, quantity: addQty }];
+        }
+        syncItemToServer(item.productId, nextQty);
+        return nextItems;
+      });
+    },
+    [syncItemToServer]
+  );
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
-    if (quantity <= 0) {
+  const removeItem = useCallback(
+    (productId: string) => {
       setItems((prev) => prev.filter((item) => item.productId !== productId));
-    } else {
-      setItems((prev) =>
-        prev.map((item) =>
-          item.productId === productId ? { ...item, quantity } : item
-        )
-      );
-    }
-  }, []);
+      syncItemToServer(productId, 0);
+    },
+    [syncItemToServer]
+  );
+
+  const updateQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      if (quantity <= 0) {
+        setItems((prev) => prev.filter((item) => item.productId !== productId));
+        syncItemToServer(productId, 0);
+      } else {
+        setItems((prev) =>
+          prev.map((item) =>
+            item.productId === productId ? { ...item, quantity } : item
+          )
+        );
+        syncItemToServer(productId, quantity);
+      }
+    },
+    [syncItemToServer]
+  );
 
   const clearCart = useCallback(() => {
     setItems([]);
-  }, []);
-
-  const selectRetailer = useCallback((retailer: Retailer | null) => {
-    setSelectedRetailer(retailer);
-    // Clear cart when changing retailer
-    if (retailer?.id !== selectedRetailer?.id) {
-      setItems([]);
+    if (isAuthenticated && user?.role === 'consumer') {
+      consumerApi.clearSyncedCart().catch(() => {});
     }
-  }, [selectedRetailer?.id]);
+  }, [isAuthenticated, user?.role]);
+
+  const selectRetailer = useCallback(
+    (retailer: Retailer | null) => {
+      setSelectedRetailer(retailer);
+      if (retailer && selectedRetailer && retailer.id !== selectedRetailer.id) {
+        setItems([]);
+        if (isAuthenticated && user?.role === 'consumer') {
+          consumerApi.clearSyncedCart().catch(() => {});
+        }
+      }
+    },
+    [selectedRetailer, isAuthenticated, user?.role]
+  );
 
   const getItemQuantity = useCallback(
     (productId: string) => {
