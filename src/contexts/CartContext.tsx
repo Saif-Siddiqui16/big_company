@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { consumerApi } from '../services/apiService';
 import { useAuth } from './AuthContext';
 
@@ -61,10 +61,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  const lastLocalMutationAtRef = useRef<number>(0);
+
   const refreshCartFromServer = useCallback(async () => {
     if (!isAuthenticated || user?.role !== 'consumer') return;
+    const reqStartedAt = Date.now();
     try {
       const res = await consumerApi.getSyncedCart();
+      if (lastLocalMutationAtRef.current >= reqStartedAt - 1500) {
+        return;
+      }
       if (res.data?.success && Array.isArray(res.data.items)) {
         setItems(
           res.data.items.map((item: any) => ({
@@ -82,13 +88,35 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [isAuthenticated, user?.role]);
 
-  // Load synced cart on login/mount and when browser tab regains focus
+  // Load synced cart on login/mount, when tab regains focus, and poll every 3s while visible
   useEffect(() => {
     refreshCartFromServer();
     const handleFocus = () => refreshCartFromServer();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshCartFromServer();
+      }
+    };
     window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
-  }, [refreshCartFromServer]);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const intervalId =
+      isAuthenticated && user?.role === 'consumer'
+        ? window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+              refreshCartFromServer();
+            }
+          }, 3000)
+        : undefined;
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (intervalId !== undefined) {
+        window.clearInterval(intervalId);
+      }
+    };
+  }, [refreshCartFromServer, isAuthenticated, user?.role]);
 
   // Clear local UI cache on logout (never delete server cart on logout)
   useEffect(() => {
@@ -117,6 +145,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const syncItemToServer = useCallback(
     (productId: string, quantity: number) => {
+      lastLocalMutationAtRef.current = Date.now();
       if (!isAuthenticated || user?.role !== 'consumer') return;
       consumerApi
         .upsertSyncedCartItem({
@@ -176,6 +205,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const clearCart = useCallback(() => {
+    lastLocalMutationAtRef.current = Date.now();
     setItems([]);
     if (isAuthenticated && user?.role === 'consumer') {
       consumerApi.clearSyncedCart().catch(() => {});
