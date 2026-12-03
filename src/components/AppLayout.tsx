@@ -31,6 +31,7 @@ import {
   SettingOutlined,
   ThunderboltOutlined,
   UndoOutlined,
+  AppstoreOutlined,
 } from '@ant-design/icons';
 import { BrandedName } from './BrandedName';
 import { useAuth } from '../contexts/AuthContext';
@@ -44,10 +45,10 @@ const menuItems: Record<UserRole, { key: string; icon: React.ReactNode; label: s
   consumer: [
     { key: 'discover-retailers', icon: <ShopOutlined />, label: 'Find & Link Retailer', path: '/consumer/discover-retailers', mobileLabel: 'Link' },
     { key: 'shop', icon: <ShoppingCartOutlined />, label: 'Shop', path: '/consumer/shop', mobileLabel: 'Shop' },
-    { key: 'orders', icon: <InboxOutlined />, label: 'My Orders', path: '/consumer/orders', mobileLabel: 'My Orders' },
+    { key: 'orders', icon: <InboxOutlined />, label: 'My Orders', path: '/consumer/orders', mobileLabel: 'Orders' },
     { key: 'wallet', icon: <CreditCardOutlined />, label: 'Wallet & Cards', path: '/consumer/wallet', mobileLabel: 'Wallet' },
-    { key: 'gas', icon: <FireOutlined />, label: 'Gas Top-up', path: '/consumer/gas', mobileLabel: 'Gas' },
-    { key: 'gas-meter-recharge', icon: <ThunderboltOutlined />, label: 'Gas Meter Recharge', path: '/consumer/gas-meter-recharge', mobileLabel: 'Recharge' },
+    { key: 'gas', icon: <FireOutlined />, label: 'Gas Top-up', path: '/consumer/gas', mobileLabel: 'Gas Top-up' },
+    { key: 'gas-meter-recharge', icon: <ThunderboltOutlined />, label: 'Gas Meter Recharge', path: '/consumer/gas-meter-recharge', mobileLabel: 'Gas' },
     { key: 'rewards', icon: <GiftOutlined />, label: 'Rewards', path: '/consumer/rewards', mobileLabel: 'Rewards' },
     { key: 'profile', icon: <UserOutlined />, label: 'Profile', path: '/consumer/profile', mobileLabel: 'Profile' },
   ],
@@ -105,9 +106,8 @@ const menuItems: Record<UserRole, { key: string; icon: React.ReactNode; label: s
 };
 
 // Mobile bottom nav items (limited to 5 most important items per role)
-// NOTE: Consumer has 'orders' instead of 'rewards' as per requirement
 const mobileBottomNavItems: Record<UserRole, string[]> = {
-  consumer: ['discover-retailers', 'shop', 'orders', 'wallet', 'profile'],
+  consumer: ['shop', 'orders', 'gas-meter-recharge', 'wallet'],
   employee: ['attendance', 'projects', 'payslips', 'profile'],
   retailer: ['dashboard', 'pos', 'customer-requests', 'orders', 'wallet'],
   wholesaler: ['dashboard', 'orders', 'retailers', 'wallet', 'management'],
@@ -148,7 +148,9 @@ export const AppLayout: React.FC = () => {
   const currentMenuItems = menuItems[user.role];
   const themeColor = themeColors[user.role];
   const bottomNavKeys = mobileBottomNavItems[user.role];
-  const bottomNavItems = currentMenuItems?.filter(item => bottomNavKeys.includes(item.key)) || [];
+  const bottomNavItems = bottomNavKeys
+    .map((key) => currentMenuItems?.find((item) => item.key === key))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   const handleMenuClick = (path: string) => {
     navigate(path);
@@ -352,6 +354,33 @@ export const AppLayout: React.FC = () => {
                 </button>
               );
             })}
+            {user.role === 'consumer' && (() => {
+              const isMoreActive = ['discover-retailers', 'gas', 'rewards', 'profile'].includes(activeKey);
+              return (
+                <button
+                  key="more"
+                  onClick={() => setDrawerVisible(true)}
+                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-all ${isMoreActive ? 'scale-105' : 'opacity-60 hover:opacity-100'}`}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-0.5 transition-all ${isMoreActive ? 'shadow-lg' : ''}`}
+                    style={{
+                      background: isMoreActive ? themeColor.gradient : 'transparent',
+                      color: isMoreActive ? 'white' : '#6b7280',
+                      fontSize: 20,
+                    }}
+                  >
+                    <AppstoreOutlined />
+                  </div>
+                  <span
+                    className={`text-[10px] font-medium transition-colors ${isMoreActive ? '' : 'text-gray-500'}`}
+                    style={{ color: isMoreActive ? themeColor.primary : undefined }}
+                  >
+                    More
+                  </span>
+                </button>
+              );
+            })()}
           </div>
         </nav>
       </div>
