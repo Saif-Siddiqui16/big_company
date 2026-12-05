@@ -99,7 +99,7 @@ const menuItems: Record<UserRole, { key: string; icon: React.ReactNode; label: s
     { key: 'reports', icon: <BarChartOutlined />, label: 'Reports', path: '/admin/reports', mobileLabel: 'Reports' },
     { key: 'email-monitoring', icon: <MailOutlined />, label: 'Email Monitoring', path: '/admin/email-monitoring', mobileLabel: 'Emails' },
     { key: 'email-templates', icon: <FileTextOutlined />, label: 'Email Templates', path: '/admin/email-templates', mobileLabel: 'Templates' },
-    { key: 'content-management', icon: <FileTextOutlined />, label: 'News & Blogs', path: '/admin/content', mobileLabel: 'Content' },
+    { key: 'content-management', icon: <FileTextOutlined />, label: 'Website Content', path: '/admin/content', mobileLabel: 'Content' },
     { key: 'taxes', icon: <FileTextOutlined />, label: 'Tax Management', path: '/admin/taxes', mobileLabel: 'Taxes' },
     { key: 'profile', icon: <UserOutlined />, label: 'Profile', path: '/admin/profile', mobileLabel: 'Profile' },
   ],

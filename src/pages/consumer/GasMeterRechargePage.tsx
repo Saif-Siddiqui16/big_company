@@ -78,6 +78,7 @@ const GasMeterRechargePage: React.FC = () => {
     const [historyLoading, setHistoryLoading] = useState(false);
     const [result, setResult] = useState<RechargeResult | null>(null);
     const [history, setHistory] = useState<RechargeTransaction[]>([]);
+    const [mobileHistoryPage, setMobileHistoryPage] = useState(1);
     const [walletBalance, setWalletBalance] = useState(0);
     const [creditBalance, setCreditBalance] = useState(0);
     const [nfcCards, setNfcCards] = useState<any[]>([]);
@@ -1108,15 +1109,130 @@ const GasMeterRechargePage: React.FC = () => {
                                 <Spin />
                             </div>
                         ) : (
-                            <Table
-                                columns={historyColumns}
-                                dataSource={history}
-                                rowKey="id"
-                                size="small"
-                                pagination={{ pageSize: 5, showSizeChanger: false }}
-                                scroll={{ x: 400 }}
-                                locale={{ emptyText: 'No recharges yet' }}
-                            />
+                            <>
+                                {/* Desktop Table (unchanged) */}
+                                <div className="hidden md:block">
+                                    <Table
+                                        columns={historyColumns}
+                                        dataSource={history}
+                                        rowKey="id"
+                                        size="small"
+                                        pagination={{ pageSize: 5, showSizeChanger: false }}
+                                        scroll={{ x: 400 }}
+                                        locale={{ emptyText: 'No recharges yet' }}
+                                    />
+                                </div>
+
+                                {/* Mobile Card List (matching mobile app readability) */}
+                                <div className="md:hidden p-3 space-y-3">
+                                    {history.length === 0 ? (
+                                        <div className="text-center py-8 text-gray-400 text-sm">No recharges yet</div>
+                                    ) : (
+                                        (() => {
+                                            const pageSize = 5;
+                                            const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
+                                            const safePage = Math.min(mobileHistoryPage, totalPages);
+                                            const pageItems = history.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+                                            return (
+                                                <>
+                                                    {pageItems.map((rec) => {
+                                                        const st = String(rec.status || '').toUpperCase();
+                                                        const statusColor =
+                                                            st === 'SUCCESS'
+                                                                ? 'green'
+                                                                : st === 'FAILED'
+                                                                  ? 'red'
+                                                                  : 'orange';
+
+                                                        return (
+                                                            <div
+                                                                key={rec.id}
+                                                                className="rounded-xl border border-gray-200 bg-white p-3 space-y-2 shadow-sm"
+                                                            >
+                                                                <div className="flex items-start justify-between gap-2">
+                                                                    <div>
+                                                                        <div className="text-xs text-gray-500">
+                                                                            {new Date(rec.created_at).toLocaleString('en-US', {
+                                                                                month: 'short',
+                                                                                day: 'numeric',
+                                                                                year: 'numeric',
+                                                                                hour: 'numeric',
+                                                                                minute: '2-digit',
+                                                                            })}
+                                                                        </div>
+                                                                        <div className="font-mono text-sm font-semibold text-gray-900 mt-0.5">
+                                                                            {rec.meter_number}
+                                                                        </div>
+                                                                        <Tag
+                                                                            color={rec.meter_type === 'TOKEN' ? 'gold' : 'cyan'}
+                                                                            style={{ marginTop: 4, fontSize: 10 }}
+                                                                        >
+                                                                            {rec.meter_type === 'TOKEN' ? '⚡ Token' : '🔧 Piping'}
+                                                                        </Tag>
+                                                                    </div>
+
+                                                                    <div className="text-right shrink-0">
+                                                                        <div className="text-sm font-bold text-orange-600">
+                                                                            {Number(rec.amount).toLocaleString()} RWF
+                                                                        </div>
+                                                                        <div className="mt-1">
+                                                                            <Tag color={statusColor} style={{ margin: 0, fontSize: 10, fontWeight: 700 }}>
+                                                                                {st === 'PENDING_PAYMENT' ? 'PENDING' : st}
+                                                                            </Tag>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                                                                    <span className="text-xs text-gray-500">Token</span>
+                                                                    {rec.token_value ? (
+                                                                        <Button
+                                                                            size="small"
+                                                                            icon={<CopyOutlined />}
+                                                                            onClick={() => copyToClipboard(rec.token_value!)}
+                                                                        >
+                                                                            {rec.token_value.slice(0, 10)}...
+                                                                        </Button>
+                                                                    ) : st === 'FAILED' ? (
+                                                                        <Tag color="red" style={{ margin: 0 }}>Failed</Tag>
+                                                                    ) : (
+                                                                        <Tag color="orange" style={{ margin: 0 }}>Awaiting Token</Tag>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+
+                                                    {totalPages > 1 && (
+                                                        <div className="flex items-center justify-between pt-2">
+                                                            <span className="text-xs text-gray-500">
+                                                                Page {safePage} of {totalPages}
+                                                            </span>
+                                                            <Space size="small">
+                                                                <Button
+                                                                    size="small"
+                                                                    disabled={safePage <= 1}
+                                                                    onClick={() => setMobileHistoryPage((p) => Math.max(1, p - 1))}
+                                                                >
+                                                                    Prev
+                                                                </Button>
+                                                                <Button
+                                                                    size="small"
+                                                                    disabled={safePage >= totalPages}
+                                                                    onClick={() => setMobileHistoryPage((p) => Math.min(totalPages, p + 1))}
+                                                                >
+                                                                    Next
+                                                                </Button>
+                                                            </Space>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            );
+                                        })()
+                                    )}
+                                </div>
+                            </>
                         )}
                     </Card>
                 </Col>

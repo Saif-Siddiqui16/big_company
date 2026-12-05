@@ -71,7 +71,7 @@ interface Shipper {
 interface Order {
   id: string;
   order_number: string;
-  status: 'pending' | 'pending_payment' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'rejected';
+  status: 'pending' | 'pending_payment' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'rejected' | 'failed';
   retailer: {
     id: string;
     name: string;
@@ -106,6 +106,7 @@ const statusColors: Record<string, string> = {
   shipped: 'purple',
   delivered: 'green',
   cancelled: 'red',
+  failed: 'red',
 };
 
 const statusLabels: Record<string, string> = {
@@ -116,6 +117,7 @@ const statusLabels: Record<string, string> = {
   shipped: 'SHIPPED',
   delivered: 'DELIVERED',
   cancelled: 'CANCELLED',
+  failed: 'FAILED',
 };
 
 const statusSteps = ['pending', 'confirmed', 'shipped', 'delivered'];
@@ -191,7 +193,7 @@ export const OrdersPage: React.FC = () => {
   };
 
   const getStatusStep = (status: string) => {
-    if (status === 'cancelled') return -1;
+    if (status === 'cancelled' || status === 'failed') return -1;
     // Map processing to confirmed step
     const currentStatus = status === 'processing' ? 'confirmed' : status;
     return statusSteps.indexOf(currentStatus);
@@ -558,7 +560,7 @@ export const OrdersPage: React.FC = () => {
               hoverable
               onClick={() => handleViewDetails(order)}
             >
-              <Row gutter={16} align="middle">
+              <Row gutter={[16, 12]} align="middle">
                 <Col xs={24} md={6}>
                   <Space direction="vertical" size={4}>
                     <Text type="secondary">Order</Text>
@@ -597,8 +599,8 @@ export const OrdersPage: React.FC = () => {
                   </Space>
                 </Col>
 
-                <Col xs={24} md={6} style={{ textAlign: 'right' }}>
-                  <Space direction="vertical" size={4} style={{ alignItems: 'flex-end' }}>
+                <Col xs={24} md={6}>
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 md:border-t-0 md:pt-0 md:flex-col md:items-end md:gap-1">
                     <Text strong style={{ fontSize: 18, color: '#52c41a' }}>
                       {formatPrice(order.total)}
                     </Text>
@@ -629,17 +631,17 @@ export const OrdersPage: React.FC = () => {
                         </Button>
                       )}
                     </Space>
-                  </Space>
+                  </div>
                 </Col>
               </Row>
 
-              {/* Cancellation/Rejection reason */}
-              {(order.status === 'cancelled' || order.status === 'rejected') && (order.cancellation_reason || order.rejection_reason) && (
+              {/* Cancellation/Rejection/Failure reason */}
+              {(order.status === 'cancelled' || order.status === 'rejected' || order.status === 'failed') && (order.cancellation_reason || order.rejection_reason) && (
                 <>
                   <Divider style={{ margin: '16px 0' }} />
                   <Alert
                     type="error"
-                    title={`Cancelled ${order.rejection_reason ? 'by Retailer' : 'by You'}`}
+                    title={order.status === 'failed' ? 'Payment Failed' : `Cancelled ${order.rejection_reason ? 'by Retailer' : 'by You'}`}
                     description={order.rejection_reason || order.cancellation_reason}
                     showIcon
                   />
@@ -647,7 +649,7 @@ export const OrdersPage: React.FC = () => {
               )}
 
               {/* Progress for active orders */}
-              {order.status !== 'cancelled' && order.status !== 'delivered' && (
+              {order.status !== 'cancelled' && order.status !== 'failed' && order.status !== 'delivered' && (
                 <>
                   <Divider style={{ margin: '16px 0' }} />
                   <Steps
@@ -750,11 +752,11 @@ export const OrdersPage: React.FC = () => {
               </Row>
             </Card>
 
-            {/* Cancellation/Rejection Alert */}
-            {(selectedOrder.status === 'cancelled' || selectedOrder.status === 'rejected') && (selectedOrder.cancellation_reason || selectedOrder.rejection_reason) && (
+            {/* Cancellation/Rejection/Failure Alert */}
+            {(selectedOrder.status === 'cancelled' || selectedOrder.status === 'rejected' || selectedOrder.status === 'failed') && (selectedOrder.cancellation_reason || selectedOrder.rejection_reason) && (
               <Alert
                 type="error"
-                title={`Cancelled ${selectedOrder.rejection_reason ? 'by Retailer' : 'by You'}`}
+                title={selectedOrder.status === 'failed' ? 'Payment Failed' : `Cancelled ${selectedOrder.rejection_reason ? 'by Retailer' : 'by You'}`}
                 description={selectedOrder.rejection_reason || selectedOrder.cancellation_reason}
                 showIcon
                 style={{ marginBottom: 16 }}

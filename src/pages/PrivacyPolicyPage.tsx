@@ -1,76 +1,15 @@
 import React, { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { Link } from 'react-router-dom';
+import PublicHeader from '../components/PublicHeader';
 
 export const PrivacyPolicyPage: React.FC = () => {
-  const { isAuthenticated, user } = useAuth();
-  const navigate = useNavigate();
-
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const getDashboardPath = () => {
-    const dashboards: Record<string, string> = {
-      consumer: '/consumer/shop',
-      employee: '/employee/dashboard',
-      retailer: '/retailer/dashboard',
-      wholesaler: '/wholesaler/dashboard',
-      admin: '/admin/dashboard',
-    };
-    return (user?.role && dashboards[user.role]) || '/';
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-slate-800 flex flex-col">
-      {/* SVG filter to remove black background from logo (matching HomePage) */}
-      <svg style={{ position: 'absolute', width: 0, height: 0 }}>
-        <filter id="remove-black-bg-legal">
-          <feColorMatrix
-            type="matrix"
-            values="1 0 0 0 0
-                    0 1 0 0 0
-                    0 0 1 0 0
-                    2 2 2 0 -0.05"
-          />
-        </filter>
-      </svg>
-
-      {/* Top Navigation (matching HomePage software look) */}
-      <header className="py-3 px-4 sm:px-6 sticky top-0 z-50 bg-slate-950/50 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-5xl mx-auto flex justify-between items-center">
-          <Link to="/" className="w-40 h-14 overflow-hidden flex items-center justify-center relative">
-            <img
-              src="/logo-big-black.png"
-              alt="BIG Innovation Group Ltd"
-              className="w-36 h-36 object-contain"
-              style={{
-                filter: 'url(#remove-black-bg-legal) brightness(1.2) contrast(1.2)',
-              }}
-            />
-          </Link>
-          <div className="flex items-center gap-3 sm:gap-4 text-sm font-medium">
-            <Link to="/terms-of-service" className="text-gray-300 hover:text-white transition-colors">
-              Terms of Service
-            </Link>
-            {isAuthenticated && user ? (
-              <button
-                onClick={() => navigate(getDashboardPath())}
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-lg shadow-purple-500/20 hover:opacity-95 transition-opacity"
-              >
-                Back to Dashboard
-              </button>
-            ) : (
-              <Link
-                to="/"
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-lg shadow-purple-500/20 hover:opacity-95 transition-opacity"
-              >
-                Home
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-slate-800 flex flex-col overflow-x-hidden">
+      <PublicHeader />
 
       {/* Main Content */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">

@@ -120,6 +120,7 @@ export const GasPage: React.FC = () => {
   const [topupResult, setTopupResult] = useState<any>(null);
   const [safetyChecking, setSafetyChecking] = useState<string | null>(null);
   const [simulating, setSimulating] = useState<string | null>(null);
+  const [mobileTopupPage, setMobileTopupPage] = useState(1);
 
   const calculateEstimateDays = (units: number) => {
     // Simulated logic: Average household uses 0.5 units per day
@@ -744,17 +745,102 @@ export const GasPage: React.FC = () => {
           </Space>
         }
       >
-        <Table
-          columns={historyColumns}
-          dataSource={history}
-          rowKey="id"
-          pagination={{
-            pageSize: 5,
-            showSizeChanger: false,
-            showTotal: (total) => `${total} top-ups`,
-          }}
-          size="small"
-        />
+        <div className="hidden md:block">
+          <Table
+            columns={historyColumns}
+            dataSource={history}
+            rowKey="id"
+            pagination={{
+              pageSize: 5,
+              showSizeChanger: false,
+              showTotal: (total) => `${total} top-ups`,
+            }}
+            size="small"
+          />
+        </div>
+
+        <div className="md:hidden space-y-3">
+          {history.length === 0 ? (
+            <div className="text-center py-6 text-gray-400 text-sm">No top-ups yet</div>
+          ) : (
+            (() => {
+              const pageSize = 5;
+              const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
+              const safePage = Math.min(mobileTopupPage, totalPages);
+              const pageItems = history.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+              return (
+                <>
+                  {pageItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-gray-200 bg-white p-3 space-y-2 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs text-gray-500">
+                            {new Date(item.created_at).toLocaleString()}
+                          </div>
+                          <div className="font-semibold text-gray-900 text-sm mt-0.5">
+                            {item.meter_alias || 'Unknown'}
+                          </div>
+                          <div className="font-mono text-xs text-gray-500">
+                            {item.meter_number}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-bold text-orange-600">
+                            {formatPrice(item.amount)}
+                          </div>
+                          <div className="text-xs font-semibold text-green-600">
+                            {item.units_purchased} m³
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                        <Tag color="blue" style={{ margin: 0 }}>
+                          {item.payment_method || 'Wallet'}
+                        </Tag>
+                        <Button
+                          size="small"
+                          icon={<CopyOutlined />}
+                          onClick={() => copyToken(item.token)}
+                        >
+                          Copy
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between pt-2">
+                      <span className="text-xs text-gray-500">
+                        {history.length} top-ups (Page {safePage}/{totalPages})
+                      </span>
+                      <Space size="small">
+                        <Button
+                          size="small"
+                          disabled={safePage <= 1}
+                          onClick={() => setMobileTopupPage((p) => Math.max(1, p - 1))}
+                        >
+                          Prev
+                        </Button>
+                        <Button
+                          size="small"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setMobileTopupPage((p) => Math.min(totalPages, p + 1))}
+                        >
+                          Next
+                        </Button>
+                      </Space>
+                    </div>
+                  )}
+                </>
+              );
+            })()
+          )}
+        </div>
       </Card>
 
       {/* Add Meter Modal Removed */}

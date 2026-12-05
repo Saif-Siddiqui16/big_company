@@ -650,8 +650,8 @@ export const ShopPage = () => {
                           )}
                         </div>
                         <Title level={5} style={{ margin: '4px 0 12px', height: 44, overflow: 'hidden' }}>{productName}</Title>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <Text strong style={{ fontSize: 18, color: '#059669' }}>{formatPrice(pr)}</Text>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Text strong className="whitespace-nowrap text-base sm:text-lg" style={{ color: '#059669' }}>{formatPrice(pr)}</Text>
                           {canBuy ? (
                             q > 0 ? (
                               <Space style={{ background: '#f0fdf4', borderRadius: 10, padding: 4 }}>
