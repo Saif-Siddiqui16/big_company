@@ -109,7 +109,6 @@ const RetailerDiscoveryPage: React.FC = () => {
         sector
       });
       setRetailers(response.data.retailers || []);
-      console.log("Reatailers", response.data.retailers);
       setCurrentLinkedId(response.data.currentLinkedRetailerId || null);
     } catch (error: any) {
       if (error.response?.status === 404) {

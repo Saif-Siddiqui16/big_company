@@ -34,11 +34,10 @@ import {
   ClockCircleOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { employeeService, Employee } from '../../services/employeeService';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
-
-import { employeeService, Employee } from '../../services/employeeService';
 
 export const EmployeeManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -96,7 +95,6 @@ export const EmployeeManagementPage: React.FC = () => {
 
   const handleAddEmployee = async (values: any) => {
     try {
-      console.log('Submitting employee:', values);
       // Format date
       const data = {
         ...values,

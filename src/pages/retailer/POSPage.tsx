@@ -482,7 +482,6 @@ const POSPage = () => {
           pin: cardPin,
           wallet_type: cardWalletType,
         };
-        console.log('Sending NFC Payment Data:', paymentDetails);
         break;
 
       case 'momo':

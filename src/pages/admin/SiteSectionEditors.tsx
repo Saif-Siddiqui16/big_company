@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Tabs,
   Card,
   Form,
   Input,
@@ -33,6 +34,15 @@ import {
   CheckCircleOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import {
+  DASHBOARD_TAB_KEYS,
+  DEFAULT_CTA_CONTENT,
+  DEFAULT_DASHBOARD_TABS,
+  resolveDashboardTabs,
+  type DashboardTabConfig,
+  type DashboardTabKey,
+  type DashboardTabsMap,
+} from '../../constants/siteDefaults';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -215,7 +225,7 @@ const SectionHeaderBar: React.FC<SectionHeaderBarProps> = ({
 );
 
 interface SingletonEditorProps {
-  sectionKey: 'hero' | 'about' | 'contact';
+  sectionKey: 'hero' | 'about' | 'cta' | 'contact';
   section?: SiteSectionRecord;
   saving: boolean;
   onSave: (sectionKey: string, title: string, content: any, status: 'published' | 'draft' | 'hidden') => Promise<void>;
@@ -259,6 +269,13 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
         imageAlt: c.imageAlt || '',
         badgeNumber: c.badgeNumber || '',
         badgeLabel: c.badgeLabel || '',
+      });
+    } else if (sectionKey === 'cta') {
+      form.setFieldsValue({
+        heading: c.heading ?? DEFAULT_CTA_CONTENT.heading,
+        subheading: c.subheading ?? DEFAULT_CTA_CONTENT.subheading,
+        buttonLabel: c.buttonLabel ?? DEFAULT_CTA_CONTENT.buttonLabel,
+        buttonUrl: c.buttonUrl ?? DEFAULT_CTA_CONTENT.buttonUrl,
       });
     } else if (sectionKey === 'contact') {
       form.setFieldsValue({
@@ -309,6 +326,8 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
       ? 'Home / Hero Section'
       : sectionKey === 'about'
       ? 'About Section'
+      : sectionKey === 'cta'
+      ? 'Bottom CTA Section'
       : 'Contact & Footer';
 
   const handleSave = async (overrideStatus?: 'published' | 'draft' | 'hidden') => {
@@ -400,7 +419,7 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
             </Col>
 
             <Col xs={24}>
-              <Divider orientation="left">Overview Paragraphs</Divider>
+              <Divider titlePlacement="left">Overview Paragraphs</Divider>
               <Form.List name="paragraphs">
                 {(fields, { add, remove }) => (
                   <>
@@ -423,7 +442,7 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
             </Col>
 
             <Col xs={24}>
-              <Divider orientation="left">Key Highlights / Values</Divider>
+              <Divider titlePlacement="left">Key Highlights / Values</Divider>
               <Form.List name="highlights">
                 {(fields, { add, remove }) => (
                   <>
@@ -475,6 +494,31 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
                   </Form.Item>
                 </Col>
               </Row>
+            </Col>
+          </Row>
+        )}
+
+        {sectionKey === 'cta' && (
+          <Row gutter={16}>
+            <Col xs={24}>
+              <Form.Item name="heading" label="CTA Heading">
+                <Input placeholder="e.g. Ready to Transform Your Distribution?" />
+              </Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Form.Item name="subheading" label="CTA Description">
+                <TextArea rows={3} placeholder="Short call-to-action message shown below the heading" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="buttonLabel" label="Button Text">
+                <Input placeholder="e.g. Get Started Today" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="buttonUrl" label="Button Target Link / Route">
+                <Input placeholder="e.g. /login?role=wholesaler, #portals, or https://..." />
+              </Form.Item>
             </Col>
           </Row>
         )}
@@ -547,7 +591,7 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
               </Form.Item>
             </Col>
             <Col xs={24}>
-              <Divider orientation="left">Footer Quick Links</Divider>
+              <Divider titlePlacement="left">Footer Quick Links</Divider>
               <Form.List name="quickLinks">
                 {(fields, { add, remove }) => (
                   <>
@@ -584,6 +628,412 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
   );
 };
 
+interface DashboardPreviewEditorProps {
+  tabs: DashboardTabsMap;
+  onChange: (next: DashboardTabsMap) => void;
+}
+
+const DashboardPreviewEditor: React.FC<DashboardPreviewEditorProps> = ({ tabs, onChange }) => {
+  const [activeRole, setActiveRole] = useState<DashboardTabKey>('wholesaler');
+
+  const updateTab = (role: DashboardTabKey, patch: Partial<DashboardTabConfig>) => {
+    onChange({
+      ...tabs,
+      [role]: {
+        ...tabs[role],
+        ...patch,
+      },
+    });
+  };
+
+  const updateArrayRow = <K extends 'salesData' | 'categoryData' | 'activityMetrics' | 'districtData' | 'realtimeData'>(
+    role: DashboardTabKey,
+    field: K,
+    index: number,
+    patch: Record<string, any>
+  ) => {
+    const list = [...(tabs[role][field] as any[])];
+    list[index] = { ...list[index], ...patch };
+    updateTab(role, { [field]: list } as Partial<DashboardTabConfig>);
+  };
+
+  const addArrayRow = (
+    role: DashboardTabKey,
+    field: 'salesData' | 'categoryData' | 'activityMetrics' | 'districtData' | 'realtimeData',
+    newRow: Record<string, any>
+  ) => {
+    const list = [...(tabs[role][field] as any[]), newRow];
+    updateTab(role, { [field]: list } as Partial<DashboardTabConfig>);
+  };
+
+  const removeArrayRow = (
+    role: DashboardTabKey,
+    field: 'salesData' | 'categoryData' | 'activityMetrics' | 'districtData' | 'realtimeData',
+    index: number
+  ) => {
+    const list = (tabs[role][field] as any[]).filter((_, i) => i !== index);
+    updateTab(role, { [field]: list } as Partial<DashboardTabConfig>);
+  };
+
+  const tab = tabs[activeRole];
+
+  return (
+    <Card
+      size="small"
+      style={{ marginTop: 24, borderColor: '#d9d9d9' }}
+      title={
+        <Space>
+          <span>Dashboard Preview Tabs & Chart Data</span>
+          <Tag color="purple">Wholesaler / Retailer / Consumer</Tag>
+        </Space>
+      }
+      extra={
+        <Popconfirm
+          title={`Reset ${tab.label} preview data to defaults?`}
+          onConfirm={() => updateTab(activeRole, DEFAULT_DASHBOARD_TABS[activeRole])}
+        >
+          <Button size="small" icon={<UndoOutlined />}>
+            Reset Tab Defaults
+          </Button>
+        </Popconfirm>
+      }
+    >
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="Edit the chart values and activity numbers separately for Wholesaler, Retailer, and Consumer. Click 'Save & Publish' above when finished."
+      />
+
+      <Tabs
+        activeKey={activeRole}
+        onChange={(k) => setActiveRole(k as DashboardTabKey)}
+        items={DASHBOARD_TAB_KEYS.map((roleKey) => ({
+          key: roleKey,
+          label: tabs[roleKey].label || roleKey,
+          children: (
+            <div>
+              <Row gutter={12} style={{ marginBottom: 12 }}>
+                <Col xs={24} md={6}>
+                  <Text strong>Tab Button Label</Text>
+                  <Input
+                    value={tab.label}
+                    onChange={(e) => updateTab(activeRole, { label: e.target.value })}
+                    style={{ marginTop: 4 }}
+                  />
+                </Col>
+                <Col xs={24} md={6}>
+                  <Text strong>Revenue Card Title</Text>
+                  <Input
+                    value={tab.revenueTitle}
+                    onChange={(e) => updateTab(activeRole, { revenueTitle: e.target.value })}
+                    style={{ marginTop: 4 }}
+                  />
+                </Col>
+                <Col xs={24} md={6}>
+                  <Text strong>Revenue Subtitle</Text>
+                  <Input
+                    value={tab.revenueSubtitle}
+                    onChange={(e) => updateTab(activeRole, { revenueSubtitle: e.target.value })}
+                    style={{ marginTop: 4 }}
+                  />
+                </Col>
+                <Col xs={24} md={6}>
+                  <Text strong>Growth Badge</Text>
+                  <Input
+                    value={tab.growthText}
+                    onChange={(e) => updateTab(activeRole, { growthText: e.target.value })}
+                    placeholder="e.g. +24.5%"
+                    style={{ marginTop: 4 }}
+                  />
+                </Col>
+              </Row>
+
+              <Row gutter={16}>
+                {/* 1. Monthly Revenue Chart */}
+                <Col xs={24} lg={12} style={{ marginBottom: 16 }}>
+                  <Card
+                    size="small"
+                    title="Monthly Revenue Chart"
+                    extra={
+                      <Button
+                        size="small"
+                        icon={<PlusOutlined />}
+                        onClick={() => addArrayRow(activeRole, 'salesData', { name: 'Aug', sales: 5000 })}
+                      >
+                        Add Month
+                      </Button>
+                    }
+                  >
+                    {tab.salesData.map((row, idx) => (
+                      <Row key={idx} gutter={8} style={{ marginBottom: 6 }} align="middle">
+                        <Col span={10}>
+                          <Input
+                            value={row.name}
+                            placeholder="Label (Jan)"
+                            onChange={(e) => updateArrayRow(activeRole, 'salesData', idx, { name: e.target.value })}
+                          />
+                        </Col>
+                        <Col span={10}>
+                          <InputNumber
+                            value={row.sales}
+                            style={{ width: '100%' }}
+                            onChange={(v) => updateArrayRow(activeRole, 'salesData', idx, { sales: Number(v) || 0 })}
+                          />
+                        </Col>
+                        <Col span={4}>
+                          <Button
+                            danger
+                            size="small"
+                            icon={<DeleteOutlined />}
+                            disabled={tab.salesData.length <= 1}
+                            onClick={() => removeArrayRow(activeRole, 'salesData', idx)}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                  </Card>
+                </Col>
+
+                {/* 2. Today's Activity Metrics */}
+                <Col xs={24} lg={12} style={{ marginBottom: 16 }}>
+                  <Card
+                    size="small"
+                    title="Activity Card Metrics"
+                    extra={
+                      <Button
+                        size="small"
+                        icon={<PlusOutlined />}
+                        onClick={() =>
+                          addArrayRow(activeRole, 'activityMetrics', { label: 'Metric', value: '0', tone: 'white' })
+                        }
+                      >
+                        Add Metric
+                      </Button>
+                    }
+                  >
+                    <div style={{ marginBottom: 8 }}>
+                      <Input
+                        value={tab.activityTitle}
+                        addonBefore="Card Title"
+                        onChange={(e) => updateTab(activeRole, { activityTitle: e.target.value })}
+                      />
+                    </div>
+                    {tab.activityMetrics.map((m, idx) => (
+                      <Row key={idx} gutter={6} style={{ marginBottom: 6 }} align="middle">
+                        <Col span={8}>
+                          <Input
+                            value={m.label}
+                            placeholder="Label"
+                            onChange={(e) => updateArrayRow(activeRole, 'activityMetrics', idx, { label: e.target.value })}
+                          />
+                        </Col>
+                        <Col span={7}>
+                          <Input
+                            value={m.value}
+                            placeholder="Value"
+                            onChange={(e) => updateArrayRow(activeRole, 'activityMetrics', idx, { value: e.target.value })}
+                          />
+                        </Col>
+                        <Col span={6}>
+                          <Select
+                            value={m.tone || 'white'}
+                            style={{ width: '100%' }}
+                            onChange={(val) => updateArrayRow(activeRole, 'activityMetrics', idx, { tone: val })}
+                          >
+                            <Option value="white">White</Option>
+                            <Option value="emerald">Green</Option>
+                            <Option value="blue">Blue</Option>
+                            <Option value="purple">Purple</Option>
+                          </Select>
+                        </Col>
+                        <Col span={3}>
+                          <Button
+                            danger
+                            size="small"
+                            icon={<DeleteOutlined />}
+                            disabled={tab.activityMetrics.length <= 1}
+                            onClick={() => removeArrayRow(activeRole, 'activityMetrics', idx)}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                  </Card>
+                </Col>
+
+                {/* 3. Categories Pie Chart */}
+                <Col xs={24} lg={12} style={{ marginBottom: 16 }}>
+                  <Card
+                    size="small"
+                    title="Categories Pie Chart"
+                    extra={
+                      <Button
+                        size="small"
+                        icon={<PlusOutlined />}
+                        onClick={() =>
+                          addArrayRow(activeRole, 'categoryData', { name: 'Other', value: 15, color: '#667eea' })
+                        }
+                      >
+                        Add Category
+                      </Button>
+                    }
+                  >
+                    <div style={{ marginBottom: 8 }}>
+                      <Input
+                        value={tab.categoriesTitle}
+                        addonBefore="Card Title"
+                        onChange={(e) => updateTab(activeRole, { categoriesTitle: e.target.value })}
+                      />
+                    </div>
+                    {tab.categoryData.map((c, idx) => (
+                      <Row key={idx} gutter={6} style={{ marginBottom: 6 }} align="middle">
+                        <Col span={9}>
+                          <Input
+                            value={c.name}
+                            placeholder="Category"
+                            onChange={(e) => updateArrayRow(activeRole, 'categoryData', idx, { name: e.target.value })}
+                          />
+                        </Col>
+                        <Col span={6}>
+                          <InputNumber
+                            value={c.value}
+                            style={{ width: '100%' }}
+                            onChange={(v) => updateArrayRow(activeRole, 'categoryData', idx, { value: Number(v) || 0 })}
+                          />
+                        </Col>
+                        <Col span={6}>
+                          <Input
+                            value={c.color}
+                            placeholder="#667eea"
+                            onChange={(e) => updateArrayRow(activeRole, 'categoryData', idx, { color: e.target.value })}
+                          />
+                        </Col>
+                        <Col span={3}>
+                          <Button
+                            danger
+                            size="small"
+                            icon={<DeleteOutlined />}
+                            disabled={tab.categoryData.length <= 1}
+                            onClick={() => removeArrayRow(activeRole, 'categoryData', idx)}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                  </Card>
+                </Col>
+
+                {/* 4. Top Districts Bar Chart */}
+                <Col xs={24} lg={12} style={{ marginBottom: 16 }}>
+                  <Card
+                    size="small"
+                    title="Top Districts Bar Chart"
+                    extra={
+                      <Button
+                        size="small"
+                        icon={<PlusOutlined />}
+                        onClick={() => addArrayRow(activeRole, 'districtData', { name: 'District', value: 1000 })}
+                      >
+                        Add District
+                      </Button>
+                    }
+                  >
+                    <div style={{ marginBottom: 8 }}>
+                      <Input
+                        value={tab.districtsTitle}
+                        addonBefore="Card Title"
+                        onChange={(e) => updateTab(activeRole, { districtsTitle: e.target.value })}
+                      />
+                    </div>
+                    {tab.districtData.map((d, idx) => (
+                      <Row key={idx} gutter={8} style={{ marginBottom: 6 }} align="middle">
+                        <Col span={10}>
+                          <Input
+                            value={d.name}
+                            placeholder="District"
+                            onChange={(e) => updateArrayRow(activeRole, 'districtData', idx, { name: e.target.value })}
+                          />
+                        </Col>
+                        <Col span={10}>
+                          <InputNumber
+                            value={d.value}
+                            style={{ width: '100%' }}
+                            onChange={(v) => updateArrayRow(activeRole, 'districtData', idx, { value: Number(v) || 0 })}
+                          />
+                        </Col>
+                        <Col span={4}>
+                          <Button
+                            danger
+                            size="small"
+                            icon={<DeleteOutlined />}
+                            disabled={tab.districtData.length <= 1}
+                            onClick={() => removeArrayRow(activeRole, 'districtData', idx)}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                  </Card>
+                </Col>
+
+                {/* 5. Real-time Transactions Line Chart */}
+                <Col xs={24}>
+                  <Card
+                    size="small"
+                    title="Real-time Transactions Line Chart"
+                    extra={
+                      <Button
+                        size="small"
+                        icon={<PlusOutlined />}
+                        onClick={() => addArrayRow(activeRole, 'realtimeData', { time: '12:00', transactions: 250 })}
+                      >
+                        Add Point
+                      </Button>
+                    }
+                  >
+                    <div style={{ marginBottom: 8, maxWidth: 420 }}>
+                      <Input
+                        value={tab.realtimeTitle}
+                        addonBefore="Card Title"
+                        onChange={(e) => updateTab(activeRole, { realtimeTitle: e.target.value })}
+                      />
+                    </div>
+                    <Row gutter={12}>
+                      {tab.realtimeData.map((pt, idx) => (
+                        <Col xs={24} sm={12} md={8} key={idx} style={{ marginBottom: 6 }}>
+                          <Space.Compact style={{ width: '100%' }}>
+                            <Input
+                              value={pt.time}
+                              placeholder="08:00"
+                              style={{ width: '42%' }}
+                              onChange={(e) => updateArrayRow(activeRole, 'realtimeData', idx, { time: e.target.value })}
+                            />
+                            <InputNumber
+                              value={pt.transactions}
+                              style={{ width: '42%' }}
+                              onChange={(v) =>
+                                updateArrayRow(activeRole, 'realtimeData', idx, { transactions: Number(v) || 0 })
+                              }
+                            />
+                            <Button
+                              danger
+                              icon={<DeleteOutlined />}
+                              disabled={tab.realtimeData.length <= 1}
+                              onClick={() => removeArrayRow(activeRole, 'realtimeData', idx)}
+                            />
+                          </Space.Compact>
+                        </Col>
+                      ))}
+                    </Row>
+                  </Card>
+                </Col>
+              </Row>
+            </div>
+          ),
+        }))}
+      />
+    </Card>
+  );
+};
+
 interface ListEditorProps {
   sectionKey: 'services' | 'analytics' | 'projects' | 'partners';
   section?: SiteSectionRecord;
@@ -605,6 +1055,7 @@ export const ListSectionEditor: React.FC<ListEditorProps> = ({
   const [items, setItems] = useState<any[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [dashboardTabs, setDashboardTabs] = useState<DashboardTabsMap>(DEFAULT_DASHBOARD_TABS);
 
   const listKey = sectionKey === 'analytics' ? 'stats' : 'items';
 
@@ -612,6 +1063,9 @@ export const ListSectionEditor: React.FC<ListEditorProps> = ({
     const c = section?.content || {};
     setStatus(section?.status || 'published');
     setItems(Array.isArray(c[listKey]) ? c[listKey] : []);
+    if (sectionKey === 'analytics') {
+      setDashboardTabs(resolveDashboardTabs(c.dashboardTabs));
+    }
     metaForm.setFieldsValue({
       eyebrow: c.eyebrow || '',
       heading: c.heading || '',
@@ -635,7 +1089,12 @@ export const ListSectionEditor: React.FC<ListEditorProps> = ({
       ...(sectionKey === 'projects' || sectionKey === 'partners' ? { eyebrow: meta.eyebrow || '' } : {}),
       heading: meta.heading || '',
       subheading: meta.subheading || '',
-      ...(sectionKey === 'analytics' ? { showDashboardPreview: Boolean(meta.showDashboardPreview) } : {}),
+      ...(sectionKey === 'analytics'
+        ? {
+            showDashboardPreview: Boolean(meta.showDashboardPreview),
+            dashboardTabs,
+          }
+        : {}),
       [listKey]: nextItems,
     };
   };
@@ -821,6 +1280,10 @@ export const ListSectionEditor: React.FC<ListEditorProps> = ({
         pagination={false}
         size="small"
       />
+
+      {sectionKey === 'analytics' && (
+        <DashboardPreviewEditor tabs={dashboardTabs} onChange={setDashboardTabs} />
+      )}
 
       <Modal
         title={editingIndex !== null ? 'Edit Item' : 'Add Item'}
@@ -1059,6 +1522,22 @@ export const SectionPreviewModal: React.FC<{
               </Col>
             ))}
         </Row>
+      )}
+      {content?.buttonLabel && (
+        <div style={{ marginTop: 8 }}>
+          <Tag color="blue">Button: {content.buttonLabel}</Tag>
+          {content.buttonUrl && <Text type="secondary">→ {content.buttonUrl}</Text>}
+        </div>
+      )}
+      {content?.dashboardTabs && (
+        <div style={{ marginTop: 12 }}>
+          <Text strong>Dashboard Preview Tabs: </Text>
+          {DASHBOARD_TAB_KEYS.map((k) => (
+            <Tag key={k} color="purple">
+              {content.dashboardTabs[k]?.label || k} ({content.dashboardTabs[k]?.growthText || ''})
+            </Tag>
+          ))}
+        </div>
       )}
       {content?.address && (
         <div style={{ marginTop: 12 }}>

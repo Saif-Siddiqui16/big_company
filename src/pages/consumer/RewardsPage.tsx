@@ -230,8 +230,8 @@ export const RewardsPage: React.FC = () => {
           text: `Use my referral code ${referralCode} to sign up and get bonus rewards!`,
           url: `https://big.rw/register?ref=${referralCode}`,
         });
-      } catch (error) {
-        console.log('Share cancelled');
+      } catch {
+        // User cancelled share sheet
       }
     } else {
       copyReferralCode();

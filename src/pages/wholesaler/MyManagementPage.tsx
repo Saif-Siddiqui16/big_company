@@ -211,8 +211,7 @@ export const MyManagementPage: React.FC = () => {
         throw new Error("Failed to add supplier");
       }
 
-      const data = await response.json();
-      console.log("Supplier added:", data);
+      await response.json();
       message.success("Supplier added successfully!");
       setAddSupplierModalOpen(false);
       form.resetFields();

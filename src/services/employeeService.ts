@@ -1,5 +1,20 @@
 import api from "./apiService";
 
+export interface Employee {
+  id: string;
+  employeeNumber: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  department: string;
+  position: string;
+  salary: number;
+  status: string;
+  dateOfJoining: string;
+  bankAccount?: string;
+}
+
 export const employeeService = {
   // Get all employees (Admin)
   getEmployees: async () => {
@@ -59,13 +74,11 @@ export const employeeService = {
 
   // Bill Payments
   getBillPayments: async () => {
-    console.log("DEBUG: Calling getBillPayments API");
     const response = await api.get("/employee/bill-payments");
     return response.data;
   },
 
   addBillPayment: async (data: any) => {
-    console.log("DEBUG: Calling addBillPayment API", data);
     const response = await api.post("/employee/bill-payments", data);
     return response.data;
   },

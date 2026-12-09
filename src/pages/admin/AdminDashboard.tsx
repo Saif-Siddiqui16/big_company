@@ -209,8 +209,8 @@ const AdminDashboard: React.FC = () => {
       if (revResponse.data?.orders) {
         setRevenueReport(revResponse.data.orders);
       }
-    } catch (error) {
-      console.log('Using mock report data');
+    } catch {
+      // Fallback gracefully when report endpoint is unavailable
     }
   };
 

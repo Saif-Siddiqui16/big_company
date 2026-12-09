@@ -8,6 +8,12 @@ import { message } from 'antd';
 import { useAuth } from '../contexts/AuthContext';
 import { API_URL } from '../config';
 import {
+  DASHBOARD_TAB_KEYS,
+  DEFAULT_CTA_CONTENT,
+  resolveDashboardTabs,
+  type DashboardTabKey,
+} from '../constants/siteDefaults';
+import {
   AreaChart,
   Area,
   BarChart,
@@ -144,51 +150,16 @@ const InfoIcon = ({ className = "w-5 h-5" }) => (
   </svg>
 );
 
-// Mock chart data
-const salesData = [
-  { name: 'Jan', sales: 4000, orders: 240 },
-  { name: 'Feb', sales: 3000, orders: 198 },
-  { name: 'Mar', sales: 5000, orders: 300 },
-  { name: 'Apr', sales: 4500, orders: 280 },
-  { name: 'May', sales: 6000, orders: 390 },
-  { name: 'Jun', sales: 5500, orders: 350 },
-  { name: 'Jul', sales: 7000, orders: 420 },
-];
-
-const categoryData = [
-  { name: 'Beverages', value: 35, color: '#667eea' },
-  { name: 'Food', value: 28, color: '#764ba2' },
-  { name: 'Electronics', value: 20, color: '#6B73FF' },
-  { name: 'Personal Care', value: 17, color: '#00d9ff' },
-];
-
-const districtData = [
-  { name: 'Kigali', value: 4500 },
-  { name: 'Huye', value: 2800 },
-  { name: 'Rubavu', value: 2200 },
-  { name: 'Muhanga', value: 1900 },
-  { name: 'Musanze', value: 1700 },
-];
-
-const realtimeData = [
-  { time: '00:00', transactions: 120 },
-  { time: '04:00', transactions: 80 },
-  { time: '08:00', transactions: 350 },
-  { time: '12:00', transactions: 520 },
-  { time: '16:00', transactions: 480 },
-  { time: '20:00', transactions: 390 },
-  { time: '24:00', transactions: 150 },
-];
-
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('wholesaler');
+  const [activeTab, setActiveTab] = useState<DashboardTabKey>('wholesaler');
   const controls = useAnimation();
   const [newsPosts, setNewsPosts] = useState<any[]>([]);
   const [siteSections, setSiteSections] = useState<Record<string, any>>({});
+  const [hiddenSections, setHiddenSections] = useState<string[]>([]);
   const [siteLoaded, setSiteLoaded] = useState(false);
   const [activeSection, setActiveSection] = useState<PublicNavKey>('home');
   const [selectedPost, setSelectedPost] = useState<any | null>(null);
@@ -220,6 +191,9 @@ export const HomePage: React.FC = () => {
 
       if (siteRes.status === 'fulfilled' && siteRes.value.data?.sections) {
         setSiteSections(siteRes.value.data.sections);
+        setHiddenSections(
+          Array.isArray(siteRes.value.data.hiddenSections) ? siteRes.value.data.hiddenSections : []
+        );
       }
       setSiteLoaded(true);
     };
@@ -241,7 +215,7 @@ export const HomePage: React.FC = () => {
     try {
       bc = new BroadcastChannel('big_cms_updates');
       bc.onmessage = () => fetchContent();
-    } catch {}
+    } catch { }
 
     const pollTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -467,16 +441,20 @@ export const HomePage: React.FC = () => {
           <section
             id="home"
             className="py-24 px-4 text-center relative z-10"
-            style={
-              hero.backgroundImage
-                ? {
-                    backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.8), rgba(15,23,42,0.9)), url(${hero.backgroundImage})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                  }
-                : undefined
-            }
           >
+            {hero.backgroundImage && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10"
+                style={{
+                  backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.8), rgba(15,23,42,0.9)), url(${hero.backgroundImage})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  maskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+                }}
+              />
+            )}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -544,8 +522,8 @@ export const HomePage: React.FC = () => {
       {siteSections.about?.content && (() => {
         const about = siteSections.about.content;
         return (
-          <section id="about" className="py-24 px-4 relative z-10 border-t border-white/5 bg-white/[0.02]">
-            <div className="max-w-7xl mx-auto px-4 relative z-10">
+          <section id="about" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10 bg-gradient-to-b from-transparent via-white/[0.02] to-transparent">
+            <div className="w-full relative z-10">
               <div className="grid md:grid-cols-2 gap-16 items-start">
                 <motion.div
                   initial={{ opacity: 0, x: -30 }}
@@ -618,8 +596,8 @@ export const HomePage: React.FC = () => {
 
       {/* Animated Stats Section (100% DB-driven) */}
       {siteSections.analytics?.content && Array.isArray(siteSections.analytics.content.stats) && siteSections.analytics.content.stats.filter((s: any) => s.visible !== false).length > 0 && (
-        <section className="py-16 px-4 relative z-10">
-          <div className="max-w-6xl mx-auto">
+        <section className="py-16 px-4 sm:px-8 lg:px-12 relative z-10">
+          <div className="w-full">
             <motion.div
               variants={containerVariants}
               initial="hidden"
@@ -652,208 +630,214 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Dashboard Preview Section (100% DB-driven visibility & heading) */}
-      {siteSections.analytics?.content && siteSections.analytics.content.showDashboardPreview !== false && (
-      <section className="py-20 px-4 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-12"
-          >
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-              {siteSections.analytics.content.heading}
-            </h2>
-            <p className="text-gray-400 max-w-2xl mx-auto">
-              {siteSections.analytics.content.subheading}
-            </p>
-          </motion.div>
+      {/* Dashboard Preview Section (100% DB-driven visibility, heading & per-tab charts) */}
+      {siteSections.analytics?.content && siteSections.analytics.content.showDashboardPreview !== false && (() => {
+        const dashboardTabs = resolveDashboardTabs(siteSections.analytics.content.dashboardTabs);
+        const currentDashboard = dashboardTabs[activeTab] || dashboardTabs.wholesaler;
+        const metricToneClass: Record<string, string> = {
+          white: 'text-white',
+          emerald: 'text-emerald-400',
+          blue: 'text-blue-400',
+          purple: 'text-purple-400',
+        };
+        return (
+          <section className="py-20 px-4 sm:px-8 lg:px-12 relative z-10">
+            <div className="w-full">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="text-center mb-12"
+              >
+                <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+                  {siteSections.analytics.content.heading}
+                </h2>
+                <p className="text-gray-400 max-w-2xl mx-auto">
+                  {siteSections.analytics.content.subheading}
+                </p>
+              </motion.div>
 
-          {/* Tab Switcher */}
-          <div className="flex justify-center mb-8">
-            <div className="bg-white/5 backdrop-blur-lg rounded-full p-1 border border-white/10">
-              {['wholesaler', 'retailer', 'consumer'].map((tab) => (
-                <motion.button
-                  key={tab}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 ${activeTab === tab
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
-                    : 'text-gray-400 hover:text-white'
-                    }`}
-                >
-                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-
-          {/* Dashboard Preview */}
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="bg-white/5 backdrop-blur-lg rounded-3xl p-6 md:p-8 border border-white/10"
-          >
-            <div className="grid md:grid-cols-3 gap-6 mb-8">
-              {/* Main Chart */}
-              <div className="md:col-span-2 bg-white/5 rounded-2xl p-6 border border-white/10">
-                <div className="flex justify-between items-center mb-6">
-                  <div>
-                    <h3 className="text-white font-semibold text-lg">Revenue Overview</h3>
-                    <p className="text-gray-400 text-sm">Monthly sales performance</p>
-                  </div>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                    <span className="font-semibold">+24.5%</span>
-                  </div>
+              {/* Tab Switcher */}
+              <div className="flex justify-center mb-8">
+                <div className="bg-white/5 backdrop-blur-lg rounded-full p-1 border border-white/10">
+                  {DASHBOARD_TAB_KEYS.map((tab) => (
+                    <motion.button
+                      key={tab}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setActiveTab(tab)}
+                      className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 ${activeTab === tab
+                        ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
+                        : 'text-gray-400 hover:text-white'
+                        }`}
+                    >
+                      {dashboardTabs[tab].label}
+                    </motion.button>
+                  ))}
                 </div>
-                <ResponsiveContainer width="100%" height={250}>
-                  <AreaChart data={salesData}>
-                    <defs>
-                      <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#667eea" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#667eea" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                    <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} />
-                    <YAxis stroke="#9ca3af" fontSize={12} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(0,0,0,0.8)',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        borderRadius: '8px',
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="sales"
-                      stroke="#667eea"
-                      strokeWidth={3}
-                      fill="url(#salesGradient)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
               </div>
 
-              {/* Side Charts */}
-              <div className="space-y-6">
-                {/* Pie Chart */}
-                <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
-                  <h3 className="text-white font-semibold mb-4">Categories</h3>
-                  <ResponsiveContainer width="100%" height={150}>
-                    <PieChart>
-                      <Pie
-                        data={categoryData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={35}
-                        outerRadius={55}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {categoryData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'rgba(0,0,0,0.8)',
-                          border: '1px solid rgba(255,255,255,0.1)',
-                          borderRadius: '8px',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="grid grid-cols-2 gap-2 mt-4">
-                    {categoryData.map((cat, idx) => (
-                      <div key={idx} className="flex items-center gap-2 text-sm">
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: cat.color }} />
-                        <span className="text-gray-400">{cat.name}</span>
+              {/* Dashboard Preview */}
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="bg-white/5 backdrop-blur-lg rounded-3xl p-6 md:p-8 border border-white/10"
+              >
+                <div className="grid md:grid-cols-3 gap-6 mb-8">
+                  {/* Main Chart */}
+                  <div className="md:col-span-2 bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <div className="flex justify-between items-center mb-6">
+                      <div>
+                        <h3 className="text-white font-semibold text-lg">{currentDashboard.revenueTitle}</h3>
+                        <p className="text-gray-400 text-sm">{currentDashboard.revenueSubtitle}</p>
                       </div>
-                    ))}
+                      <div className="flex items-center gap-2 text-emerald-400">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                        <span className="font-semibold">{currentDashboard.growthText}</span>
+                      </div>
+                    </div>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <AreaChart data={currentDashboard.salesData}>
+                        <defs>
+                          <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#667eea" stopOpacity={0.3} />
+                            <stop offset="95%" stopColor="#667eea" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                        <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} />
+                        <YAxis stroke="#9ca3af" fontSize={12} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            borderRadius: '8px',
+                          }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="sales"
+                          stroke="#667eea"
+                          strokeWidth={3}
+                          fill="url(#salesGradient)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  {/* Side Charts */}
+                  <div className="space-y-6">
+                    {/* Pie Chart */}
+                    <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
+                      <h3 className="text-white font-semibold mb-4">{currentDashboard.categoriesTitle}</h3>
+                      <ResponsiveContainer width="100%" height={150}>
+                        <PieChart>
+                          <Pie
+                            data={currentDashboard.categoryData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={35}
+                            outerRadius={55}
+                            paddingAngle={5}
+                            dataKey="value"
+                          >
+                            {currentDashboard.categoryData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color || '#667eea'} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: 'rgba(0,0,0,0.8)',
+                              border: '1px solid rgba(255,255,255,0.1)',
+                              borderRadius: '8px',
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="grid grid-cols-2 gap-2 mt-4">
+                        {currentDashboard.categoryData.map((cat, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-sm">
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: cat.color || '#667eea' }} />
+                            <span className="text-gray-400">{cat.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Quick Stats */}
+                    <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
+                      <h3 className="text-white font-semibold mb-4">{currentDashboard.activityTitle}</h3>
+                      <div className="space-y-4">
+                        {currentDashboard.activityMetrics.map((metric, idx) => (
+                          <div key={idx} className="flex justify-between items-center">
+                            <span className="text-gray-400">{metric.label}</span>
+                            <span className={`${metricToneClass[metric.tone || 'white'] || 'text-white'} font-semibold`}>
+                              {metric.value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Quick Stats */}
-                <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
-                  <h3 className="text-white font-semibold mb-4">Today's Activity</h3>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-gray-400">Orders</span>
-                      <span className="text-white font-semibold">847</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-gray-400">Revenue</span>
-                      <span className="text-emerald-400 font-semibold">1.2M RWF</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-gray-400">New Retailers</span>
-                      <span className="text-blue-400 font-semibold">+12</span>
-                    </div>
+                {/* Bottom Charts Row */}
+                <div className="grid md:grid-cols-2 gap-6">
+                  {/* Bar Chart */}
+                  <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h3 className="text-white font-semibold mb-4">{currentDashboard.districtsTitle}</h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={currentDashboard.districtData} layout="vertical">
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                        <XAxis type="number" stroke="#9ca3af" fontSize={12} />
+                        <YAxis dataKey="name" type="category" stroke="#9ca3af" fontSize={12} width={80} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            borderRadius: '8px',
+                          }}
+                        />
+                        <Bar dataKey="value" fill="#667eea" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  {/* Line Chart */}
+                  <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h3 className="text-white font-semibold mb-4">{currentDashboard.realtimeTitle}</h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <LineChart data={currentDashboard.realtimeData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                        <XAxis dataKey="time" stroke="#9ca3af" fontSize={12} />
+                        <YAxis stroke="#9ca3af" fontSize={12} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            borderRadius: '8px',
+                          }}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="transactions"
+                          stroke="#10b981"
+                          strokeWidth={3}
+                          dot={{ fill: '#10b981', r: 4 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
-
-            {/* Bottom Charts Row */}
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Bar Chart */}
-              <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
-                <h3 className="text-white font-semibold mb-4">Top Districts by Sales</h3>
-                <ResponsiveContainer width="100%" height={200}>
-                  <BarChart data={districtData} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                    <XAxis type="number" stroke="#9ca3af" fontSize={12} />
-                    <YAxis dataKey="name" type="category" stroke="#9ca3af" fontSize={12} width={80} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(0,0,0,0.8)',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        borderRadius: '8px',
-                      }}
-                    />
-                    <Bar dataKey="value" fill="#667eea" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* Line Chart */}
-              <div className="bg-white/5 rounded-2xl p-6 border border-white/10">
-                <h3 className="text-white font-semibold mb-4">Real-time Transactions</h3>
-                <ResponsiveContainer width="100%" height={200}>
-                  <LineChart data={realtimeData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                    <XAxis dataKey="time" stroke="#9ca3af" fontSize={12} />
-                    <YAxis stroke="#9ca3af" fontSize={12} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(0,0,0,0.8)',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        borderRadius: '8px',
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="transactions"
-                      stroke="#10b981"
-                      strokeWidth={3}
-                      dot={{ fill: '#10b981', r: 4 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-      )}
+          </section>
+        );
+      })()}
 
       {/* Services Grid (100% DB-driven) */}
       {siteSections.services?.content && (() => {
@@ -868,8 +852,8 @@ export const HomePage: React.FC = () => {
         };
         const svcItems = [...(svcSec.items || [])].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
         return (
-          <section id="services" className="py-24 px-4 relative z-10 border-t border-white/5">
-            <div className="max-w-7xl mx-auto">
+          <section id="services" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10">
+            <div className="w-full">
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -913,8 +897,8 @@ export const HomePage: React.FC = () => {
       })()}
 
       {/* News & Insights Section */}
-      <section id="news" className="py-24 px-4 relative z-10 border-t border-white/5 bg-white/[0.02]">
-        <div className="max-w-7xl mx-auto">
+      <section id="news" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10 bg-gradient-to-b from-transparent via-white/[0.02] to-transparent">
+        <div className="w-full">
           <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
@@ -941,47 +925,47 @@ export const HomePage: React.FC = () => {
               </div>
             ) : (
               newsPosts.slice(0, 3).map((post, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.1 }}
-                whileHover={{ y: -10 }}
-                onClick={() => {
-                  setSelectedPost(post);
-                  setIsPostModalOpen(true);
-                }}
-                className="bg-white/5 rounded-2xl overflow-hidden border border-white/10 group cursor-pointer h-full flex flex-col"
-              >
-                <div className="h-48 overflow-hidden">
-                  <img
-                    src={post.image || "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=800"}
-                    alt={post.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                </div>
-                <div className="p-6 flex flex-col flex-grow">
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${post.type === 'Blog' ? 'bg-purple-500/10 text-purple-400' : 'bg-blue-500/10 text-blue-400'}`}>
-                      {post.type || post.category || 'News'}
-                    </span>
-                    <span className="text-gray-500 text-sm">
-                      {dayjs(post.publishedAt || post.date).format('MMM DD, YYYY')}
-                    </span>
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.1 }}
+                  whileHover={{ y: -10 }}
+                  onClick={() => {
+                    setSelectedPost(post);
+                    setIsPostModalOpen(true);
+                  }}
+                  className="bg-white/5 rounded-2xl overflow-hidden border border-white/10 group cursor-pointer h-full flex flex-col"
+                >
+                  <div className="h-48 overflow-hidden">
+                    <img
+                      src={post.image || "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=800"}
+                      alt={post.title}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    />
                   </div>
-                  <h3 className="text-white text-xl font-bold mb-4 group-hover:text-blue-400 transition-colors leading-snug">
-                    {post.title}
-                  </h3>
-                  <p className="text-gray-400 text-sm mb-6 line-clamp-2 flex-grow">
-                    {post.shortDescription || post.blogText?.substring(0, 100) + '...'}
-                  </p>
-                  <div className="flex items-center gap-2 text-blue-400 text-sm font-medium group-hover:text-white transition-colors mt-auto">
-                    Read More <ArrowRightIcon />
+                  <div className="p-6 flex flex-col flex-grow">
+                    <div className="flex items-center gap-3 mb-4">
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${post.type === 'Blog' ? 'bg-purple-500/10 text-purple-400' : 'bg-blue-500/10 text-blue-400'}`}>
+                        {post.type || post.category || 'News'}
+                      </span>
+                      <span className="text-gray-500 text-sm">
+                        {dayjs(post.publishedAt || post.date).format('MMM DD, YYYY')}
+                      </span>
+                    </div>
+                    <h3 className="text-white text-xl font-bold mb-4 group-hover:text-blue-400 transition-colors leading-snug">
+                      {post.title}
+                    </h3>
+                    <p className="text-gray-400 text-sm mb-6 line-clamp-2 flex-grow">
+                      {post.shortDescription || post.blogText?.substring(0, 100) + '...'}
+                    </p>
+                    <div className="flex items-center gap-2 text-blue-400 text-sm font-medium group-hover:text-white transition-colors mt-auto">
+                      Read More <ArrowRightIcon />
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            ))
+                </motion.div>
+              ))
             )}
           </div>
         </div>
@@ -1061,8 +1045,8 @@ export const HomePage: React.FC = () => {
         const projSec = siteSections.projects.content;
         const projItems = projSec.items || [];
         return (
-          <section id="projects" className="py-24 px-4 relative z-10 border-t border-white/5">
-            <div className="max-w-7xl mx-auto">
+          <section id="projects" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10">
+            <div className="w-full">
               <div className="text-center mb-16">
                 {projSec.eyebrow && (
                   <span className="text-blue-400 font-semibold text-xs uppercase tracking-widest mb-2 block">
@@ -1132,8 +1116,8 @@ export const HomePage: React.FC = () => {
         const partSec = siteSections.partners.content;
         const partItems = [...(partSec.items || [])].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
         return (
-          <section id="partners" className="py-24 px-4 relative z-10 border-t border-white/5 bg-white/[0.02]">
-            <div className="max-w-7xl mx-auto">
+          <section id="partners" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10 bg-gradient-to-b from-transparent via-white/[0.02] to-transparent">
+            <div className="w-full">
               <div className="text-center mb-16">
                 {partSec.eyebrow && (
                   <span className="text-purple-400 font-semibold text-xs uppercase tracking-widest mb-2 block">
@@ -1147,44 +1131,51 @@ export const HomePage: React.FC = () => {
               {partItems.length === 0 ? (
                 <div className="text-center py-8 text-gray-400">No partners published yet.</div>
               ) : (
-                <div className="grid md:grid-cols-3 gap-8">
-                  {partItems.map((partner: any) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {partItems.map((partner: any) => {
+                    const rawWebsite = String(partner.website || '').trim();
+                    const websiteHref = rawWebsite
+                      ? (/^https?:\/\//i.test(rawWebsite) ? rawWebsite : `https://${rawWebsite}`)
+                      : '';
+                    return (
                     <div
                       key={partner.id}
-                      onClick={() => {
-                        setSelectedPost({
-                          ...partner,
-                          title: partner.name || partner.title,
-                          type: 'Partner',
-                          image: partner.logo || partner.image,
-                          fullContent: partner.description || partner.blogText,
-                          author: partner.category,
-                        });
-                        setIsPostModalOpen(true);
-                      }}
-                      className="bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 p-6 hover:border-purple-500/40 transition-all cursor-pointer flex flex-col justify-between"
+                      className="bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 p-6 hover:border-purple-400/40 transition-all flex flex-col justify-between"
                     >
                       <div>
                         {(partner.logo || partner.image) && (
-                          <img
-                            src={partner.logo || partner.image}
-                            alt={partner.logoAlt || partner.name || partner.title}
-                            className="w-full h-36 object-contain rounded-xl mb-5 bg-white/5 p-3"
-                          />
+                          <div className="w-full h-32 rounded-xl mb-5 bg-white/5 p-4 flex items-center justify-center overflow-hidden">
+                            <img
+                              src={partner.logo || partner.image}
+                              alt={partner.logoAlt || partner.name || partner.title}
+                              className="max-w-full max-h-full object-contain"
+                            />
+                          </div>
                         )}
-                        <span className="text-xs font-semibold uppercase tracking-wider text-purple-400">
+                        <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-purple-500/20 border border-purple-400/30 text-purple-200">
                           {partner.category || 'Partner'}
                         </span>
-                        <h3 className="text-xl font-bold text-white mt-2 mb-3">{partner.name || partner.title}</h3>
-                        <p className="text-gray-400 text-sm leading-relaxed line-clamp-3">
+                        <h3 className="text-xl font-bold text-white mt-3 mb-2">{partner.name || partner.title}</h3>
+                        <p className="text-gray-300/80 text-sm leading-relaxed">
                           {partner.description}
                         </p>
                       </div>
-                      <span className="mt-5 text-sm font-semibold text-purple-400 inline-flex items-center gap-1">
-                        View details →
-                      </span>
+                      {websiteHref && (
+                        <a
+                          href={websiteHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-full border border-purple-400/40 bg-white/5 hover:bg-purple-500/20 hover:border-purple-300 text-purple-200 hover:text-white text-sm font-semibold py-2.5 px-4 transition-all"
+                        >
+                          <span>Visit Website</span>
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                          </svg>
+                        </a>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1193,8 +1184,8 @@ export const HomePage: React.FC = () => {
       })()}
 
       {/* Portal Cards Section */}
-      <section id="portals" className="py-24 px-4 relative z-10 border-t border-white/5">
-        <div className="max-w-7xl mx-auto">
+      <section id="portals" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10">
+        <div className="w-full">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -1319,37 +1310,57 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 px-4 relative z-10">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="bg-gradient-to-r from-blue-600/20 to-purple-600/20 backdrop-blur-lg rounded-3xl p-12 text-center border border-white/10 relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl" />
-            <div className="relative z-10">
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-                Ready to Transform Your Distribution?
-              </h2>
-              <p className="text-gray-300 mb-8 max-w-2xl mx-auto">
-                Join hundreds of businesses already using Big Innovation Group Ltd platform to streamline their operations and grow revenue.
-              </p>
-              <motion.button
-                whileHover={{ scale: 1.05, boxShadow: '0 20px 40px rgba(102, 126, 234, 0.4)' }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => navigate('/login?role=wholesaler')}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold py-4 px-10 rounded-xl transition-all duration-300"
+      {/* CTA Section (CMS-driven with safe defaults) */}
+      {!hiddenSections.includes('cta') && (() => {
+        const ctaContent = {
+          ...DEFAULT_CTA_CONTENT,
+          ...(siteSections.cta?.content || {}),
+        };
+        const targetUrl = String(ctaContent.buttonUrl || '/login?role=wholesaler').trim();
+        const handleCtaClick = () => {
+          if (targetUrl.startsWith('#')) {
+            document.getElementById(targetUrl.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+          } else if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          } else {
+            navigate(targetUrl);
+          }
+        };
+        return (
+          <section className="py-20 px-4 sm:px-8 lg:px-12 relative z-10">
+            <div className="w-full">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="bg-gradient-to-r from-blue-600/20 to-purple-600/20 backdrop-blur-lg rounded-3xl p-12 text-center border border-white/10 relative overflow-hidden"
               >
-                Get Started Today
-              </motion.button>
+                <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl" />
+                <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl" />
+                <div className="relative z-10">
+                  <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+                    {ctaContent.heading}
+                  </h2>
+                  <p className="text-gray-300 mb-8 max-w-2xl mx-auto">
+                    {ctaContent.subheading}
+                  </p>
+                  {ctaContent.buttonLabel && (
+                    <motion.button
+                      whileHover={{ scale: 1.05, boxShadow: '0 20px 40px rgba(102, 126, 234, 0.4)' }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={handleCtaClick}
+                      className="bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold py-4 px-10 rounded-xl transition-all duration-300"
+                    >
+                      {ctaContent.buttonLabel}
+                    </motion.button>
+                  )}
+                </div>
+              </motion.div>
             </div>
-          </motion.div>
-        </div>
-      </section>
+          </section>
+        );
+      })()}
 
 
 
@@ -1357,8 +1368,8 @@ export const HomePage: React.FC = () => {
       {siteSections.contact?.content && (() => {
         const contact = siteSections.contact.content;
         return (
-          <footer id="contact" className="py-20 px-4 relative z-10 border-t border-white/5 bg-slate-950">
-            <div className="max-w-7xl mx-auto">
+          <footer id="contact" className="py-20 px-4 sm:px-8 lg:px-12 relative z-10 bg-gradient-to-b from-transparent via-slate-950/75 to-slate-950">
+            <div className="w-full">
               <div className="grid md:grid-cols-4 gap-12 mb-16">
                 <div className="col-span-1 md:col-span-2">
                   <div className="flex items-center mb-6">

@@ -198,37 +198,37 @@ export const AppLayout: React.FC = () => {
   // Mobile Layout
   if (isMobile) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
+      <div className="min-h-screen bg-gray-50 flex flex-col w-full max-w-full overflow-x-hidden">
         {/* Mobile Header */}
         <header
-          className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center justify-between px-4 shadow-sm"
+          className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center justify-between gap-2 px-3 shadow-sm max-w-full overflow-hidden"
           style={{ background: themeColor.gradient }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               onClick={() => setDrawerVisible(true)}
-              className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/20 text-white"
+              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-white/20 text-white"
             >
               <MenuOutlined style={{ fontSize: 18 }} />
             </button>
-            <div className="flex items-center gap-2">
-              <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
-                <img src="/logo-big.png" alt="BIG Logo" style={{ height: 55, width: 'auto', objectFit: 'contain' }} />
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="w-10 h-10 shrink-0 bg-white rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
+                <img src="/logo-big.png" alt="BIG Logo" style={{ height: 42, width: 'auto', objectFit: 'contain' }} />
               </div>
-              <div className="flex flex-col">
-                <BrandedName size="md" isWhite />
+              <div className="min-w-0 flex-1">
+                <BrandedName size="sm" isWhite className="block truncate w-full" />
               </div>
             </div>
           </div>
 
           <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
-            <button className="flex items-center gap-2 bg-white/20 rounded-full px-2 py-1.5 pr-3">
+            <button className="shrink-0 flex items-center gap-1.5 bg-white/20 rounded-full px-2 py-1 pr-2.5">
               <Avatar
                 style={{ backgroundColor: 'white', color: themeColor.primary }}
                 icon={<UserOutlined />}
-                size={28}
+                size={26}
               />
-              <span className="text-white text-sm font-medium max-w-[80px] truncate">
+              <span className="text-white text-xs font-medium max-w-[72px] truncate">
                 {user.name || user.email?.split('@')[0]}
               </span>
             </button>
@@ -312,7 +312,7 @@ export const AppLayout: React.FC = () => {
         </Drawer>
 
         {/* Main Content */}
-        <main className="flex-1 mt-14 mb-16 overflow-auto">
+        <main className="flex-1 mt-14 mb-16 overflow-y-auto overflow-x-hidden w-full">
           <div className="p-4">
             <Outlet />
           </div>
@@ -330,7 +330,7 @@ export const AppLayout: React.FC = () => {
                 <button
                   key={item.key}
                   onClick={() => handleMenuClick(item.path)}
-                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-all ${isActive ? 'scale-105' : 'opacity-60 hover:opacity-100'
+                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-opacity ${isActive ? 'opacity-100' : 'opacity-65 hover:opacity-100'
                     }`}
                 >
                   <div
@@ -360,7 +360,7 @@ export const AppLayout: React.FC = () => {
                 <button
                   key="more"
                   onClick={() => setDrawerVisible(true)}
-                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-all ${isMoreActive ? 'scale-105' : 'opacity-60 hover:opacity-100'}`}
+                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-opacity ${isMoreActive ? 'opacity-100' : 'opacity-65 hover:opacity-100'}`}
                 >
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center mb-0.5 transition-all ${isMoreActive ? 'shadow-lg' : ''}`}

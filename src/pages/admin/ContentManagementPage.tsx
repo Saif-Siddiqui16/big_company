@@ -33,6 +33,7 @@ import {
   TeamOutlined,
   PhoneOutlined,
   HistoryOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import type { UploadFile, UploadProps } from 'antd';
 import axios from 'axios';
@@ -515,6 +516,23 @@ const ContentManagementPage: React.FC = () => {
                 <ListSectionEditor
                   sectionKey="partners"
                   section={siteSections.partners}
+                  saving={savingSection}
+                  onSave={handleSaveSiteSection}
+                  onPreview={openPreview}
+                />
+              ),
+            },
+            {
+              key: 'cta',
+              label: (
+                <span>
+                  <ThunderboltOutlined /> Bottom CTA
+                </span>
+              ),
+              children: (
+                <SingletonSectionEditor
+                  sectionKey="cta"
+                  section={siteSections.cta}
                   saving={savingSection}
                   onSave={handleSaveSiteSection}
                   onPreview={openPreview}

@@ -69,8 +69,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeSection = null
         </filter>
       </svg>
 
-      <header className="py-3 sm:py-4 px-4 sm:px-6 sticky top-0 z-50 bg-slate-950/50 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-7xl mx-auto">
+      <header className="py-3 sm:py-4 px-4 sm:px-8 lg:px-12 sticky top-0 z-50 bg-slate-950/50 backdrop-blur-xl border-b border-white/10">
+        <div className="w-full">
           {/* Top Row: Left Logo, Desktop Centered Nav, Right Sign In */}
           <div className="flex items-center justify-between gap-4">
             <a
@@ -80,12 +80,12 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeSection = null
                 handleNavClick('home');
               }}
               aria-label="BIG Innovation Group Home"
-              className="w-36 sm:w-40 h-16 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-lg"
+              className="h-16 overflow-hidden flex items-center justify-start shrink-0 cursor-pointer bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-lg"
             >
               <img
                 src="/logo-big-black.png"
                 alt="BIG Logo"
-                className="w-32 sm:w-36 h-28 sm:h-32 object-contain"
+                className="h-24 sm:h-28 w-auto object-contain -ml-2"
                 style={{
                   filter: 'url(#remove-black-bg-public) brightness(1.2) contrast(1.2)',
                 }}
