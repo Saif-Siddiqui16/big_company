@@ -543,7 +543,7 @@ export const HomePage: React.FC = () => {
 
                   <div className="space-y-6 text-lg text-gray-400 leading-relaxed">
                     {(about.paragraphs || []).map((para: string, i: number) => (
-                      <p key={i}>{para}</p>
+                      <p key={i} className="whitespace-pre-line">{para}</p>
                     ))}
                     {about.missionQuote && (
                       <p className="italic border-l-4 border-orange-500 pl-6 py-2 bg-white/5 rounded-r-xl">
@@ -576,6 +576,10 @@ export const HomePage: React.FC = () => {
                         src={about.imageUrl}
                         alt={about.imageAlt || 'Company Innovation'}
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&q=80&w=1200';
+                        }}
                       />
                     </div>
                     {about.badgeNumber && (
@@ -656,6 +660,10 @@ export const HomePage: React.FC = () => {
                 <p className="text-gray-400 max-w-2xl mx-auto">
                   {siteSections.analytics.content.subheading}
                 </p>
+                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  Illustrative platform preview metrics
+                </div>
               </motion.div>
 
               {/* Tab Switcher */}
@@ -943,6 +951,10 @@ export const HomePage: React.FC = () => {
                       src={post.image || "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=800"}
                       alt={post.title}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=800";
+                      }}
                     />
                   </div>
                   <div className="p-6 flex flex-col flex-grow">
@@ -994,6 +1006,10 @@ export const HomePage: React.FC = () => {
                   src={selectedPost.image || "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=800"}
                   className="w-full h-full object-cover"
                   alt=""
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=800";
+                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent" />
               </div>
@@ -1082,6 +1098,10 @@ export const HomePage: React.FC = () => {
                             src={proj.image}
                             alt={proj.imageAlt || proj.title}
                             className="w-full h-44 object-cover rounded-xl mb-5"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.style.display = 'none';
+                            }}
                           />
                         )}
                         <div className="flex items-center justify-between gap-2">
@@ -1134,9 +1154,18 @@ export const HomePage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   {partItems.map((partner: any) => {
                     const rawWebsite = String(partner.website || '').trim();
-                    const websiteHref = rawWebsite
-                      ? (/^https?:\/\//i.test(rawWebsite) ? rawWebsite : `https://${rawWebsite}`)
-                      : '';
+                    let websiteHref = '';
+                    if (rawWebsite && !/^(javascript|data|vbscript):/i.test(rawWebsite)) {
+                      const candidate = /^https?:\/\//i.test(rawWebsite) ? rawWebsite : `https://${rawWebsite}`;
+                      try {
+                        const parsed = new URL(candidate);
+                        if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.')) {
+                          websiteHref = parsed.toString();
+                        }
+                      } catch {
+                        websiteHref = '';
+                      }
+                    }
                     return (
                     <div
                       key={partner.id}
@@ -1149,6 +1178,11 @@ export const HomePage: React.FC = () => {
                               src={partner.logo || partner.image}
                               alt={partner.logoAlt || partner.name || partner.title}
                               className="max-w-full max-h-full object-contain"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                const parent = e.currentTarget.parentElement;
+                                if (parent) parent.style.display = 'none';
+                              }}
                             />
                           </div>
                         )}
@@ -1384,12 +1418,97 @@ export const HomePage: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <p className="text-gray-400 mb-8 max-w-md leading-relaxed">
+                  <p className="text-gray-400 mb-6 max-w-md leading-relaxed">
                     {contact.companyDescription}
                     {contact.slogan && (
                       <span className="block mt-4 text-orange-500 font-semibold italic text-sm">"{contact.slogan}"</span>
                     )}
                   </p>
+                  {(() => {
+                    const parseValidSocialHref = (raw: unknown): string => {
+                      const trimmed = String(raw || '').trim();
+                      if (!trimmed || !/^https?:\/\//i.test(trimmed)) return '';
+                      try {
+                        const parsed = new URL(trimmed);
+                        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+                        const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+                        if (!host.includes('.')) return '';
+                        const isGeneric = [
+                          'facebook.com',
+                          'fb.com',
+                          'x.com',
+                          'twitter.com',
+                          'linkedin.com',
+                          'instagram.com',
+                        ].includes(host);
+                        if (isGeneric && !parsed.pathname.replace(/\//g, '').trim()) return '';
+                        return parsed.toString();
+                      } catch {
+                        return '';
+                      }
+                    };
+                    const socialItems = [
+                      {
+                        key: 'facebook',
+                        label: 'Facebook',
+                        href: parseValidSocialHref(contact.socialLinks?.facebook),
+                        icon: (
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        key: 'twitter',
+                        label: 'X (Twitter)',
+                        href: parseValidSocialHref(contact.socialLinks?.twitter),
+                        icon: (
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        key: 'linkedin',
+                        label: 'LinkedIn',
+                        href: parseValidSocialHref(contact.socialLinks?.linkedin),
+                        icon: (
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        key: 'instagram',
+                        label: 'Instagram',
+                        href: parseValidSocialHref(contact.socialLinks?.instagram),
+                        icon: (
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
+                          </svg>
+                        ),
+                      },
+                    ].filter((item) => Boolean(item.href));
+
+                    if (socialItems.length === 0) return null;
+                    return (
+                      <div className="flex items-center gap-3 mt-2">
+                        {socialItems.map((item) => (
+                          <a
+                            key={item.key}
+                            href={item.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Visit ${item.label} profile`}
+                            title={item.label}
+                            className="w-10 h-10 rounded-full bg-white/5 border border-white/10 hover:bg-blue-600/20 hover:border-blue-400/40 text-gray-300 hover:text-white flex items-center justify-center transition-all"
+                          >
+                            {item.icon}
+                          </a>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {Array.isArray(contact.quickLinks) && contact.quickLinks.length > 0 && (

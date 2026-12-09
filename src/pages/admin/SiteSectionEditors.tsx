@@ -95,6 +95,12 @@ interface ImageFieldProps {
 }
 
 export const ImageUrlOrUpload: React.FC<ImageFieldProps> = ({ label, value, onChange }) => {
+  const [previewError, setPreviewError] = useState(false);
+
+  useEffect(() => {
+    setPreviewError(false);
+  }, [value]);
+
   const handleBeforeUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) {
       message.error('Only image files (PNG, JPG, WEBP, SVG, GIF) are allowed');
@@ -133,19 +139,28 @@ export const ImageUrlOrUpload: React.FC<ImageFieldProps> = ({ label, value, onCh
       </Space.Compact>
       {value && isValidImageUrlOrData(value) && (
         <div style={{ marginTop: 8 }}>
-          <img
-            src={value}
-            alt="Preview"
-            style={{
-              maxHeight: 90,
-              maxWidth: '100%',
-              objectFit: 'contain',
-              borderRadius: 6,
-              border: '1px solid #f0f0f0',
-              padding: 4,
-              background: '#fafafa',
-            }}
-          />
+          {previewError ? (
+            <Alert
+              type="warning"
+              showIcon
+              message="Image preview unavailable. Check the URL or S3 public read permissions."
+            />
+          ) : (
+            <img
+              src={value}
+              alt="Preview"
+              onError={() => setPreviewError(true)}
+              style={{
+                maxHeight: 90,
+                maxWidth: '100%',
+                objectFit: 'contain',
+                borderRadius: 6,
+                border: '1px solid #f0f0f0',
+                padding: 4,
+                background: '#fafafa',
+              }}
+            />
+          )}
         </div>
       )}
     </div>
@@ -330,9 +345,97 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
       ? 'Bottom CTA Section'
       : 'Contact & Footer';
 
+  const validateCtaDestination = (
+    rawUrl: unknown,
+    rawLabel: unknown,
+    nextStatus: 'published' | 'draft' | 'hidden'
+  ): string | null => {
+    const trimmedUrl = String(rawUrl || '').trim();
+    const trimmedLabel = String(rawLabel || '').trim();
+    if (!trimmedUrl) {
+      if (nextStatus === 'published' && trimmedLabel) {
+        return 'Button destination is required before publishing when Button Text is set.';
+      }
+      return null;
+    }
+    if (trimmedUrl.startsWith('/')) {
+      return /\s/.test(trimmedUrl) ? 'Route destination cannot contain spaces.' : null;
+    }
+    if (trimmedUrl.startsWith('#')) {
+      return trimmedUrl.length < 2 || /\s/.test(trimmedUrl)
+        ? 'Anchor destination must look like #portals with no spaces.'
+        : null;
+    }
+    if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
+      try {
+        new URL(trimmedUrl);
+        return null;
+      } catch {
+        return 'Enter a valid http:// or https:// URL.';
+      }
+    }
+    return 'Destination must start with /, #, http://, or https://';
+  };
+
+  const validateSocialUrl = (rawUrl: unknown, platform: string): string | null => {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return null;
+    if (!/^https?:\/\//i.test(trimmed)) {
+      return `${platform} URL must start with http:// or https://`;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.hostname || !parsed.hostname.includes('.')) {
+        return `Enter a valid ${platform} profile URL.`;
+      }
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const isGenericSocialHost = [
+        'facebook.com',
+        'fb.com',
+        'x.com',
+        'twitter.com',
+        'linkedin.com',
+        'instagram.com',
+      ].includes(host);
+      const pathSlug = parsed.pathname.replace(/\//g, '').trim();
+      if (isGenericSocialHost && !pathSlug) {
+        return `Enter your full ${platform} profile/page URL (not just ${host}).`;
+      }
+      return null;
+    } catch {
+      return `Enter a valid ${platform} URL.`;
+    }
+  };
+
   const handleSave = async (overrideStatus?: 'published' | 'draft' | 'hidden') => {
     const vals = form.getFieldsValue(true);
     const nextStatus = overrideStatus || status;
+    if (sectionKey === 'cta') {
+      const destError = validateCtaDestination(vals.buttonUrl, vals.buttonLabel, nextStatus);
+      if (destError) {
+        form.setFields([{ name: 'buttonUrl', errors: [destError] }]);
+        message.error(destError);
+        return;
+      }
+      form.setFields([{ name: 'buttonUrl', errors: [] }]);
+    }
+    if (sectionKey === 'contact') {
+      const socialChecks: Array<{ field: string; label: string }> = [
+        { field: 'facebook', label: 'Facebook' },
+        { field: 'twitter', label: 'X / Twitter' },
+        { field: 'linkedin', label: 'LinkedIn' },
+        { field: 'instagram', label: 'Instagram' },
+      ];
+      for (const item of socialChecks) {
+        const err = validateSocialUrl(vals[item.field], item.label);
+        if (err) {
+          form.setFields([{ name: item.field, errors: [err] }]);
+          message.error(err);
+          return;
+        }
+        form.setFields([{ name: item.field, errors: [] }]);
+      }
+    }
     setStatus(nextStatus);
     await onSave(sectionKey, section?.title || titleLabel, buildPayload(vals), nextStatus);
   };
@@ -424,14 +527,24 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
                 {(fields, { add, remove }) => (
                   <>
                     {fields.map((field, index) => (
-                      <Space key={field.key} align="start" style={{ display: 'flex', marginBottom: 8 }}>
-                        <Form.Item {...field} style={{ width: '100%', minWidth: 500, marginBottom: 0 }}>
-                          <TextArea rows={2} placeholder={`Paragraph ${index + 1}`} />
+                      <div
+                        key={field.key}
+                        style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12, width: '100%' }}
+                      >
+                        <Form.Item
+                          name={field.name}
+                          style={{ flex: 1, marginBottom: 0 }}
+                        >
+                          <TextArea
+                            autoSize={{ minRows: 3 }}
+                            placeholder={`Paragraph ${index + 1}`}
+                            style={{ width: '100%', resize: 'vertical' }}
+                          />
                         </Form.Item>
                         <Popconfirm title="Remove paragraph?" onConfirm={() => remove(field.name)}>
                           <Button danger icon={<DeleteOutlined />} />
                         </Popconfirm>
-                      </Space>
+                      </div>
                     ))}
                     <Button type="dashed" onClick={() => add('')} icon={<PlusOutlined />}>
                       Add Paragraph
@@ -516,7 +629,22 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="buttonUrl" label="Button Target Link / Route">
+              <Form.Item
+                name="buttonUrl"
+                label="Button Target Link / Route"
+                rules={[
+                  {
+                    validator: async (_, value) => {
+                      const err = validateCtaDestination(
+                        value,
+                        form.getFieldValue('buttonLabel'),
+                        status
+                      );
+                      if (err) throw new Error(err);
+                    },
+                  },
+                ]}
+              >
                 <Input placeholder="e.g. /login?role=wholesaler, #portals, or https://..." />
               </Form.Item>
             </Col>
@@ -556,23 +684,67 @@ export const SingletonSectionEditor: React.FC<SingletonEditorProps> = ({
               </Form.Item>
             </Col>
             <Col xs={24} md={6}>
-              <Form.Item name="facebook" label="Facebook URL">
-                <Input placeholder="https://facebook.com/..." />
+              <Form.Item
+                name="facebook"
+                label="Facebook URL"
+                rules={[
+                  {
+                    validator: async (_, value) => {
+                      const err = validateSocialUrl(value, 'Facebook');
+                      if (err) throw new Error(err);
+                    },
+                  },
+                ]}
+              >
+                <Input placeholder="https://facebook.com/yourpage" />
               </Form.Item>
             </Col>
             <Col xs={24} md={6}>
-              <Form.Item name="twitter" label="X / Twitter URL">
-                <Input placeholder="https://x.com/..." />
+              <Form.Item
+                name="twitter"
+                label="X / Twitter URL"
+                rules={[
+                  {
+                    validator: async (_, value) => {
+                      const err = validateSocialUrl(value, 'X / Twitter');
+                      if (err) throw new Error(err);
+                    },
+                  },
+                ]}
+              >
+                <Input placeholder="https://x.com/yourhandle" />
               </Form.Item>
             </Col>
             <Col xs={24} md={6}>
-              <Form.Item name="linkedin" label="LinkedIn URL">
-                <Input placeholder="https://linkedin.com/..." />
+              <Form.Item
+                name="linkedin"
+                label="LinkedIn URL"
+                rules={[
+                  {
+                    validator: async (_, value) => {
+                      const err = validateSocialUrl(value, 'LinkedIn');
+                      if (err) throw new Error(err);
+                    },
+                  },
+                ]}
+              >
+                <Input placeholder="https://linkedin.com/company/..." />
               </Form.Item>
             </Col>
             <Col xs={24} md={6}>
-              <Form.Item name="instagram" label="Instagram URL">
-                <Input placeholder="https://instagram.com/..." />
+              <Form.Item
+                name="instagram"
+                label="Instagram URL"
+                rules={[
+                  {
+                    validator: async (_, value) => {
+                      const err = validateSocialUrl(value, 'Instagram');
+                      if (err) throw new Error(err);
+                    },
+                  },
+                ]}
+              >
+                <Input placeholder="https://instagram.com/yourhandle" />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
@@ -685,6 +857,7 @@ const DashboardPreviewEditor: React.FC<DashboardPreviewEditorProps> = ({ tabs, o
         <Space>
           <span>Dashboard Preview Tabs & Chart Data</span>
           <Tag color="purple">Wholesaler / Retailer / Consumer</Tag>
+          <Tag color="gold">Illustrative Data</Tag>
         </Space>
       }
       extra={
@@ -702,7 +875,7 @@ const DashboardPreviewEditor: React.FC<DashboardPreviewEditorProps> = ({ tabs, o
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="Edit the chart values and activity numbers separately for Wholesaler, Retailer, and Consumer. Click 'Save & Publish' above when finished."
+        message="Illustrative Preview Data: Edit the illustrative chart values and activity metrics separately for Wholesaler, Retailer, and Consumer (no live customer or business data is exposed). Click 'Save & Publish' above when finished."
       />
 
       <Tabs
@@ -1421,7 +1594,29 @@ export const ListSectionEditor: React.FC<ListEditorProps> = ({
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="website" label="Website Link">
+                  <Form.Item
+                    name="website"
+                    label="Website Link"
+                    rules={[
+                      {
+                        validator: async (_, value) => {
+                          const trimmed = String(value || '').trim();
+                          if (!trimmed) return;
+                          if (!/^https?:\/\//i.test(trimmed)) {
+                            throw new Error('Website URL must start with http:// or https://');
+                          }
+                          try {
+                            const parsed = new URL(trimmed);
+                            if (!parsed.hostname || !parsed.hostname.includes('.')) {
+                              throw new Error('Enter a valid website domain (e.g. https://example.com)');
+                            }
+                          } catch {
+                            throw new Error('Enter a valid URL (e.g. https://example.com)');
+                          }
+                        },
+                      },
+                    ]}
+                  >
                     <Input placeholder="https://..." />
                   </Form.Item>
                 </Col>
