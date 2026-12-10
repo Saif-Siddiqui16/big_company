@@ -2,16 +2,16 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
-export type PublicNavKey = 'home' | 'about' | 'services' | 'news' | 'contact' | 'projects' | 'partners';
+export type PublicNavKey = 'home' | 'about' | 'services' | 'news' | 'projects' | 'partners' | 'contact';
 
 export const PUBLIC_NAV_ITEMS: { key: PublicNavKey; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'about', label: 'About' },
   { key: 'services', label: 'Services' },
   { key: 'news', label: 'News' },
-  { key: 'contact', label: 'Contact' },
   { key: 'projects', label: 'Projects' },
   { key: 'partners', label: 'Partners' },
+  { key: 'contact', label: 'Contact' },
 ];
 
 interface PublicHeaderProps {
