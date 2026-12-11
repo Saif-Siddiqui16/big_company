@@ -648,16 +648,16 @@ export const HomePage: React.FC = () => {
           <section className="py-20 px-4 sm:px-8 lg:px-12 relative z-10">
             <div className="w-full">
               <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
-                className="text-center mb-12"
+                className="mb-12"
               >
-                <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+                <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">
                   {siteSections.analytics.content.heading}
                 </h2>
-                <p className="text-gray-400 max-w-2xl mx-auto">
+                <p className="text-gray-400 text-lg">
                   {siteSections.analytics.content.subheading}
                 </p>
                 <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">
@@ -863,16 +863,16 @@ export const HomePage: React.FC = () => {
           <section id="services" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10">
             <div className="w-full">
               <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
-                className="text-center mb-20"
+                className="mb-16"
               >
-                <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">
+                <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">
                   {svcSec.heading}
                 </h2>
-                <p className="text-gray-400 max-w-3xl mx-auto text-lg leading-relaxed">
+                <p className="text-gray-400 text-lg max-w-3xl leading-relaxed">
                   {svcSec.subheading}
                 </p>
               </motion.div>
@@ -1063,14 +1063,14 @@ export const HomePage: React.FC = () => {
         return (
           <section id="projects" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10">
             <div className="w-full">
-              <div className="text-center mb-16">
+              <div className="mb-16">
                 {projSec.eyebrow && (
                   <span className="text-blue-400 font-semibold text-xs uppercase tracking-widest mb-2 block">
                     {projSec.eyebrow}
                   </span>
                 )}
-                <h2 className="text-4xl font-bold text-white mb-4">{projSec.heading}</h2>
-                <p className="text-gray-400 max-w-2xl mx-auto">{projSec.subheading}</p>
+                <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">{projSec.heading}</h2>
+                <p className="text-gray-400 text-lg max-w-3xl">{projSec.subheading}</p>
               </div>
 
               {projItems.length === 0 ? (
@@ -1138,14 +1138,14 @@ export const HomePage: React.FC = () => {
         return (
           <section id="partners" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10 bg-gradient-to-b from-transparent via-white/[0.02] to-transparent">
             <div className="w-full">
-              <div className="text-center mb-16">
+              <div className="mb-16">
                 {partSec.eyebrow && (
                   <span className="text-purple-400 font-semibold text-xs uppercase tracking-widest mb-2 block">
                     {partSec.eyebrow}
                   </span>
                 )}
-                <h2 className="text-4xl font-bold text-white mb-4">{partSec.heading}</h2>
-                <p className="text-gray-400 max-w-2xl mx-auto">{partSec.subheading}</p>
+                <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">{partSec.heading}</h2>
+                <p className="text-gray-400 text-lg max-w-3xl">{partSec.subheading}</p>
               </div>
 
               {partItems.length === 0 ? (
