@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -22,6 +22,14 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeSection = null
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const getDashboardPath = () => {
     const dashboards: Record<string, string> = {
@@ -69,7 +77,13 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeSection = null
         </filter>
       </svg>
 
-      <header className="py-3 sm:py-4 px-4 sm:px-8 lg:px-12 sticky top-0 z-50 bg-slate-950/50 backdrop-blur-xl border-b border-white/10">
+      <header
+        className={`py-3 sm:py-4 px-4 sm:px-8 lg:px-12 sticky top-0 z-50 transition-colors duration-300 ${
+          isScrolled
+            ? 'bg-gradient-to-b from-slate-950/90 via-slate-950/65 to-transparent'
+            : 'bg-transparent'
+        }`}
+      >
         <div className="w-full">
           {/* Top Row: Left Logo, Desktop Centered Nav, Right Sign In */}
           <div className="flex items-center justify-between gap-4">

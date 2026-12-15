@@ -450,8 +450,8 @@ export const HomePage: React.FC = () => {
                   backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.8), rgba(15,23,42,0.9)), url(${hero.backgroundImage})`,
                   backgroundSize: 'cover',
                   backgroundPosition: 'center',
-                  maskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+                  maskImage: 'linear-gradient(to bottom, transparent 0%, black 22%, black 65%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 22%, black 65%, transparent 100%)',
                 }}
               />
             )}
@@ -872,7 +872,7 @@ export const HomePage: React.FC = () => {
                 <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">
                   {svcSec.heading}
                 </h2>
-                <p className="text-gray-400 text-lg max-w-3xl leading-relaxed">
+                <p className="text-gray-400 text-lg">
                   {svcSec.subheading}
                 </p>
               </motion.div>
@@ -1064,13 +1064,8 @@ export const HomePage: React.FC = () => {
           <section id="projects" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10">
             <div className="w-full">
               <div className="mb-16">
-                {projSec.eyebrow && (
-                  <span className="text-blue-400 font-semibold text-xs uppercase tracking-widest mb-2 block">
-                    {projSec.eyebrow}
-                  </span>
-                )}
                 <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">{projSec.heading}</h2>
-                <p className="text-gray-400 text-lg max-w-3xl">{projSec.subheading}</p>
+                <p className="text-gray-400 text-lg">{projSec.subheading}</p>
               </div>
 
               {projItems.length === 0 ? (
@@ -1139,13 +1134,8 @@ export const HomePage: React.FC = () => {
           <section id="partners" className="py-24 px-4 sm:px-8 lg:px-12 relative z-10 bg-gradient-to-b from-transparent via-white/[0.02] to-transparent">
             <div className="w-full">
               <div className="mb-16">
-                {partSec.eyebrow && (
-                  <span className="text-purple-400 font-semibold text-xs uppercase tracking-widest mb-2 block">
-                    {partSec.eyebrow}
-                  </span>
-                )}
                 <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">{partSec.heading}</h2>
-                <p className="text-gray-400 text-lg max-w-3xl">{partSec.subheading}</p>
+                <p className="text-gray-400 text-lg">{partSec.subheading}</p>
               </div>
 
               {partItems.length === 0 ? (
@@ -1173,11 +1163,11 @@ export const HomePage: React.FC = () => {
                     >
                       <div>
                         {(partner.logo || partner.image) && (
-                          <div className="w-full h-32 rounded-xl mb-5 bg-white/5 p-4 flex items-center justify-center overflow-hidden">
+                          <div className="w-36 aspect-square mx-auto rounded-xl mb-5 bg-white/5 p-4 flex items-center justify-center overflow-hidden">
                             <img
                               src={partner.logo || partner.image}
                               alt={partner.logoAlt || partner.name || partner.title}
-                              className="max-w-full max-h-full object-contain"
+                              className="w-full h-full object-contain"
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
                                 const parent = e.currentTarget.parentElement;
