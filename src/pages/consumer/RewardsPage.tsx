@@ -408,9 +408,10 @@ export const RewardsPage: React.FC = () => {
   }
 
   return (
-    <div>
-      {/* Header Card */}
+    <div className="pb-4 md:pb-0">
+      {/* Desktop Header Card (unchanged) */}
       <div
+        className="hidden md:block"
         style={{
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           padding: 24,
@@ -491,7 +492,257 @@ export const RewardsPage: React.FC = () => {
         </Text>
       </div>
 
-      {/* Tabs */}
+      {/* Mobile Header Hero matching 7_RewardsScreen */}
+      <div
+        className="md:hidden rounded-2xl p-4 mb-3 text-white shadow-sm"
+        style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #6366f1 100%)' }}
+      >
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <FireOutlined style={{ fontSize: 22, color: '#fbbf24' }} />
+          </div>
+          <div>
+            <div className="text-[17px] font-extrabold leading-tight">Gas Rewards</div>
+            <div className="text-[11px] text-white/80">Earn free gas with every purchase</div>
+          </div>
+        </div>
+
+        <div className="bg-white/15 border border-white/15 rounded-xl p-3 text-center mb-3">
+          <div className="text-[10px] font-bold tracking-wider uppercase text-white/80">AVAILABLE GAS REWARDS</div>
+          <div className="flex items-baseline justify-center gap-1.5 mt-1">
+            <span className="text-[28px] font-extrabold leading-none">
+              {((balance?.points || 0) * 0.01).toFixed(4)}
+            </span>
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-white/20">M³</span>
+          </div>
+          <div className="text-[11px] text-white/75 mt-0.5">Cubic Meters</div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="bg-white/15 rounded-xl px-2.5 py-1.5 min-w-0 flex-1">
+            <div className="text-[9.5px] text-white/75">Your Reward ID</div>
+            <div className="text-xs font-bold text-white truncate">{rewardId || '...'}</div>
+          </div>
+          <button
+            type="button"
+            disabled={(balance?.points || 0) * 0.01 < 0.1}
+            onClick={() => setSendToMeterModalVisible(true)}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-0 text-xs font-bold focus:outline-none ${
+              (balance?.points || 0) * 0.01 < 0.1
+                ? 'bg-white/20 text-white/60 cursor-not-allowed'
+                : 'bg-white text-[#4f46e5] shadow-sm'
+            }`}
+          >
+            <SendOutlined style={{ fontSize: 12 }} />
+            <span>Send to Meter</span>
+          </button>
+        </div>
+
+        <div className="border-t border-white/15 mt-3 pt-2 text-center text-[11px] text-white/85">
+          Lifetime: {((balance?.lifetime_points || 0) * 0.01).toFixed(4)} M³ earned
+        </div>
+      </div>
+
+      {/* Mobile Tabs & Content matching 7_RewardsScreen */}
+      <div className="md:hidden">
+        <div className="flex bg-white rounded-xl p-1 mb-4 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg border-0 text-[14px] font-semibold focus:outline-none transition-colors ${
+              activeTab === 'overview'
+                ? 'bg-[#eef2ff] text-[#4f46e5]'
+                : 'bg-transparent text-[#64748b]'
+            }`}
+          >
+            <GiftOutlined style={{ fontSize: 15 }} />
+            <span>Overview</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg border-0 text-[14px] font-semibold focus:outline-none transition-colors ${
+              activeTab === 'history'
+                ? 'bg-[#eef2ff] text-[#4f46e5]'
+                : 'bg-transparent text-[#64748b]'
+            }`}
+          >
+            <ClockCircleOutlined style={{ fontSize: 15 }} />
+            <span>History</span>
+          </button>
+        </div>
+
+        {activeTab === 'overview' ? (
+          <div className="space-y-4">
+            <div className="bg-white rounded-[14px] p-4 shadow-sm">
+              <div className="text-[15px] font-bold text-[#0f172a] mb-3">How to Earn Gas Rewards</div>
+
+              <div className="flex items-center p-3 rounded-[10px] border bg-[#fff7e6] border-[#ffd591] mb-2.5">
+                <div className="w-11 h-11 rounded-full bg-[#ffe7ba] flex items-center justify-center shrink-0">
+                  <ShoppingOutlined style={{ fontSize: 22, color: '#ff7300' }} />
+                </div>
+                <div className="flex-1 mx-3 min-w-0">
+                  <div className="text-[14px] font-bold text-[#1e293b]">Shop and get free gas</div>
+                  <div className="text-[11px] text-[#64748b] leading-[15px] mt-0.5">
+                    Earn gas rewards as you shop with BIG stores
+                  </div>
+                </div>
+                <FireOutlined style={{ fontSize: 20, color: '#ff7300' }} className="shrink-0" />
+              </div>
+
+              <div className="flex items-center p-3 rounded-[10px] border bg-[#f9f0ff] border-[#d3adf7] mb-2.5">
+                <div className="w-11 h-11 rounded-full bg-[#efdbff] flex items-center justify-center shrink-0">
+                  <GiftOutlined style={{ fontSize: 22, color: '#722ed1' }} />
+                </div>
+                <div className="flex-1 mx-3 min-w-0">
+                  <div className="text-[14px] font-bold text-[#1e293b]">Share your gas rewards with your friends</div>
+                  <div className="text-[11px] text-[#64748b] leading-[15px] mt-0.5">
+                    While shopping, enter your friend&apos;s Reward Wallet ID to share your purchase rewards with them
+                  </div>
+                </div>
+                <ShareAltOutlined style={{ fontSize: 20, color: '#722ed1' }} className="shrink-0" />
+              </div>
+
+              <div className="flex items-center p-3 rounded-[10px] border bg-[#e6f7ff] border-[#91d5ff] mb-2.5">
+                <div className="w-11 h-11 rounded-full bg-[#bae7ff] flex items-center justify-center shrink-0">
+                  <CommentOutlined style={{ fontSize: 22, color: '#1890ff' }} />
+                </div>
+                <div className="flex-1 mx-3 min-w-0">
+                  <div className="text-[14px] font-bold text-[#1e293b]">Share your experience with friends</div>
+                  <div className="text-[11px] text-[#64748b] leading-[15px] mt-0.5">
+                    Inform friends and family, this information should be known by all
+                  </div>
+                </div>
+                <TeamOutlined style={{ fontSize: 20, color: '#1890ff' }} className="shrink-0" />
+              </div>
+
+              <div className="flex items-center p-3 rounded-[10px] border bg-[#f6ffed] border-[#b7eb8f]">
+                <div className="w-11 h-11 rounded-full bg-[#d9f7be] flex items-center justify-center shrink-0">
+                  <UserAddOutlined style={{ fontSize: 22, color: '#52c41a' }} />
+                </div>
+                <div className="flex-1 mx-3 min-w-0">
+                  <div className="text-[14px] font-bold text-[#1e293b]">Invite friends</div>
+                  <div className="text-[11px] text-[#64748b] leading-[15px] mt-0.5">
+                    Copy the link and share with friends to sign up
+                  </div>
+                </div>
+                <LinkOutlined style={{ fontSize: 20, color: '#52c41a' }} className="shrink-0" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-[14px] p-4 shadow-sm">
+              <div className="flex items-center gap-1.5 mb-1">
+                <ShareAltOutlined style={{ fontSize: 16, color: '#4f46e5' }} />
+                <span className="text-[15px] font-bold text-[#0f172a]">Share Big Innovation Group Ltd</span>
+              </div>
+              <div className="text-xs text-[#64748b] mb-3">
+                Copy the link and share with friends and family to sign up!
+              </div>
+              <div className="bg-[#f1f5f9] rounded-[10px] p-2">
+                <div className="bg-white rounded-md border border-[#e2e8f0] px-2.5 py-2.5 mb-2 font-mono text-xs text-[#334155] truncate">
+                  {`${FRONTEND_URL}/consumer`}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${FRONTEND_URL}/consumer`);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                      message.success('Link copied to clipboard!');
+                    }}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-white border border-[#cbd5e1] text-[#334155] text-[13px] font-semibold focus:outline-none"
+                  >
+                    {copied ? <CheckCircleOutlined /> : <CopyOutlined />}
+                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navigator.share) {
+                        navigator.share({
+                          title: 'Join Big Innovation Group Ltd',
+                          text: 'Shop and earn free gas rewards!',
+                          url: `${FRONTEND_URL}/consumer`,
+                        });
+                      } else {
+                        navigator.clipboard.writeText(`${FRONTEND_URL}/consumer`);
+                        message.info('Share link copied to clipboard!');
+                      }
+                    }}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#4f46e5] border-0 text-white text-[13px] font-semibold focus:outline-none"
+                  >
+                    <ShareAltOutlined />
+                    <span>Share</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white rounded-[14px] p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[15px] font-bold text-[#0f172a]">Reward Transactions</span>
+              <span className="text-xs text-[#64748b]">{transactions.length} records</span>
+            </div>
+
+            {transactions.length === 0 ? (
+              <div className="py-8 px-4 text-center">
+                <ClockCircleOutlined style={{ fontSize: 44, color: '#cbd5e1' }} />
+                <div className="text-[15px] font-bold text-[#334155] mt-2.5">No history yet</div>
+                <div className="text-xs text-[#94a3b8] mt-1">
+                  Start earning points by buying gas or referring friends!
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {transactions.map((rec) => {
+                  const isPositive = rec.points >= 0;
+                  const gasAmount = (Math.abs(rec.points) * 0.01).toFixed(4);
+                  return (
+                    <div
+                      key={rec.id}
+                      className="bg-[#f8fafc] rounded-[10px] p-3 border border-[#e2e8f0]"
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="min-w-0 flex-1 pr-2">
+                          <div className="text-[11px] text-[#64748b]">{formatDate(rec.created_at)}</div>
+                          <div className="text-[13px] font-semibold text-[#1e293b] mt-0.5 break-words">
+                            {rec.description}
+                          </div>
+                        </div>
+                        <div className={`text-[14px] font-extrabold shrink-0 ${isPositive ? 'text-[#16a34a]' : 'text-[#dc2626]'}`}>
+                          {isPositive ? '+' : '-'} {gasAmount} M³
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        <span className="px-2 py-0.5 rounded bg-white border border-[#e2e8f0]">
+                          <span className="text-[#64748b]">Meter: </span>
+                          <span className="font-semibold text-[#0f172a]">{rec.meter_id || 'N/A'}</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-white border border-[#e2e8f0]">
+                          <span className="text-[#64748b]">Order: </span>
+                          <span className="font-semibold text-[#0f172a]">
+                            {rec.order_amount ? `${Number(rec.order_amount).toLocaleString()} RWF` : 'N/A'}
+                          </span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-white border border-[#e2e8f0]">
+                          <span className="text-[#64748b]">Ref: </span>
+                          <span className="font-semibold text-[#0f172a]">{rec.order_id || 'N/A'}</span>
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Tabs (unchanged) */}
+      <div className="hidden md:block">
       <Card>
         <Tabs activeKey={activeTab} onChange={setActiveTab}>
           {/* Overview Tab */}
@@ -666,28 +917,54 @@ export const RewardsPage: React.FC = () => {
             }
             key="history"
           >
-            <Table
-              dataSource={transactions}
-              columns={columnsWithRender}
-              rowKey="id"
-              pagination={{ pageSize: 10 }}
-              locale={{
-                emptyText: (
-                  <Empty
-                    description="No history yet"
-                    image={<ClockCircleOutlined style={{ fontSize: 64, color: '#d9d9d9' }} />}
-                  >
-                    <Paragraph type="secondary">
-                      Start earning points by buying gas or referring friends!
-                    </Paragraph>
-                  </Empty>
-                ),
-              }}
-            />
+            <div className="hidden md:block">
+              <Table
+                dataSource={transactions}
+                columns={columnsWithRender}
+                rowKey="id"
+                pagination={{ pageSize: 10 }}
+                locale={{
+                  emptyText: (
+                    <Empty
+                      description="No history yet"
+                      image={<ClockCircleOutlined style={{ fontSize: 64, color: '#d9d9d9' }} />}
+                    >
+                      <Paragraph type="secondary">
+                        Start earning points by buying gas or referring friends!
+                      </Paragraph>
+                    </Empty>
+                  ),
+                }}
+              />
+            </div>
+            <div className="md:hidden divide-y divide-[#f1f5f9]">
+              {transactions.length === 0 ? (
+                <div className="py-8 text-center text-xs text-gray-400">No history yet</div>
+              ) : (
+                transactions.slice(0, 15).map((rec) => {
+                  const isPositive = rec.points >= 0;
+                  const gasAmount = (Math.abs(rec.points) * 0.01).toFixed(4);
+                  return (
+                    <div key={rec.id} className="py-2.5 flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-[#0f172a] truncate">{rec.description}</div>
+                        <div className="text-[11px] text-[#64748b] mt-0.5">
+                          {new Date(rec.created_at).toLocaleDateString()} • {rec.type}
+                        </div>
+                      </div>
+                      <div className={`text-xs font-bold shrink-0 ${isPositive ? 'text-[#16a34a]' : 'text-[#ef4444]'}`}>
+                        {isPositive ? '+' : '-'}{gasAmount} M³
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </TabPane>
 
         </Tabs>
       </Card>
+      </div>
 
       {/* Send to Meter Modal */}
       <Modal

@@ -32,6 +32,17 @@ import {
   LinkOutlined,
   CalendarOutlined,
   MobileOutlined,
+  SettingOutlined,
+  EnvironmentOutlined,
+  RightOutlined,
+  LogoutOutlined,
+  ClockCircleOutlined,
+  ThunderboltOutlined,
+  ShoppingOutlined,
+  KeyOutlined,
+  SafetyCertificateOutlined,
+  FileTextOutlined,
+  ExportOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { API_URL } from '../../config';
@@ -47,6 +58,7 @@ export const ProfilePage: React.FC = () => {
   const [form] = Form.useForm();
   const [pinForm] = Form.useForm();
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'account' | 'activity' | 'settings'>('account');
 
   // State for API data
   const [profileData, setProfileData] = useState<any>(null);
@@ -216,9 +228,10 @@ export const ProfilePage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: '24px' }}>
-      {/* Header */}
+    <div className="p-0 md:p-6">
+      {/* Desktop Header (unchanged) */}
       <div
+        className="hidden md:block"
         style={{
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           padding: '32px',
@@ -265,17 +278,447 @@ export const ProfilePage: React.FC = () => {
         </Row>
       </div>
 
+      {/* Mobile Profile Hero matching 8_ProfileScreen */}
+      <div
+        className="md:hidden rounded-[18px] p-[18px] mb-3.5 text-white"
+        style={{
+          background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #6366f1 100%)',
+          boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+        }}
+      >
+        <div className="flex items-center">
+          <div className="w-14 h-14 rounded-full bg-white/20 border-[2.5px] border-white flex items-center justify-center text-[22px] font-extrabold shrink-0">
+            {(profileData?.full_name || user?.name || 'C').charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1 ml-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[18px] font-extrabold tracking-tight truncate">
+                {profileData?.full_name || user?.name || 'Consumer'}
+              </span>
+              <button
+                type="button"
+                onClick={() => (editing ? form.submit() : setEditing(true))}
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/25 border border-white/35 text-white text-xs font-bold focus:outline-none"
+              >
+                {editing ? <SaveOutlined style={{ fontSize: 12 }} /> : <EditOutlined style={{ fontSize: 12 }} />}
+                <span>{editing ? 'Save' : 'Edit'}</span>
+              </button>
+            </div>
+            <div className="text-xs text-white/90 font-medium mt-0.5 flex items-center gap-1">
+              <PhoneOutlined style={{ fontSize: 11 }} />
+              <span>{profileData?.phone || user?.phone || '+250788000001'}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mt-2.5 pl-[68px]">
+          {profileData?.is_verified && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-[10px] bg-[#16a34a] text-white">
+              ✓ Verified Account
+            </span>
+          )}
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[10px] bg-white/20 text-white">
+            {profileData?.membership_type === 'premium' ? 'Premium Member' : 'Standard Member'}
+          </span>
+        </div>
+      </div>
+
+      {/* Mobile 3-Column Stats Card matching 8_ProfileScreen */}
+      <div className="md:hidden grid grid-cols-3 divide-x divide-[#f1f5f9] rounded-[14px] bg-white border border-[#e2e8f0] py-3.5 px-2 mb-3.5 shadow-sm text-center">
+        <div className="px-1">
+          <div className="text-[16px] font-extrabold text-[#1e293b]">{stats?.total_orders ?? 0}</div>
+          <div className="text-[11px] font-semibold text-[#64748b] mt-0.5">Total Orders</div>
+          <div className="text-[9px] text-[#94a3b8]">Online + Shop</div>
+        </div>
+        <div className="px-1">
+          <div className="text-[16px] font-extrabold text-[#059669] truncate">
+            {(stats?.wallet_balance ?? 0).toLocaleString()}
+          </div>
+          <div className="text-[11px] font-semibold text-[#64748b] mt-0.5">Balance (RWF)</div>
+          <div className="text-[9px] text-[#94a3b8]">Dashboard + Credit</div>
+        </div>
+        <div className="px-1">
+          <div className="text-[16px] font-extrabold text-[#d97706]">
+            {stats?.gas_rewards?.toFixed(4) ?? '0.0000'}
+          </div>
+          <div className="text-[11px] font-semibold text-[#64748b] mt-0.5">Gas Rewards</div>
+          <div className="text-[9px] text-[#94a3b8]">Cubic Meters (M³)</div>
+        </div>
+      </div>
+
+      {/* Mobile Tab Bar matching 8_ProfileScreen: Account | Recent Activity | Settings */}
+      <div className="md:hidden flex bg-white rounded-xl p-1 mb-4 shadow-sm border border-[#e2e8f0]">
+        <button
+          type="button"
+          onClick={() => setMobileTab('account')}
+          className={`flex-1 flex items-center justify-center gap-1 py-2.5 rounded-lg border-0 text-[12px] font-semibold focus:outline-none transition-colors ${
+            mobileTab === 'account' ? 'bg-[#eef2ff] text-[#4f46e5] font-bold' : 'bg-transparent text-[#64748b]'
+          }`}
+        >
+          <UserOutlined style={{ fontSize: 14 }} />
+          <span>Account</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('activity')}
+          className={`flex-1 flex items-center justify-center gap-1 py-2.5 rounded-lg border-0 text-[12px] font-semibold focus:outline-none transition-colors ${
+            mobileTab === 'activity' ? 'bg-[#eef2ff] text-[#4f46e5] font-bold' : 'bg-transparent text-[#64748b]'
+          }`}
+        >
+          <ClockCircleOutlined style={{ fontSize: 14 }} />
+          <span>Recent Activity</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('settings')}
+          className={`flex-1 flex items-center justify-center gap-1 py-2.5 rounded-lg border-0 text-[12px] font-semibold focus:outline-none transition-colors ${
+            mobileTab === 'settings' ? 'bg-[#eef2ff] text-[#4f46e5] font-bold' : 'bg-transparent text-[#64748b]'
+          }`}
+        >
+          <SettingOutlined style={{ fontSize: 14 }} />
+          <span>Settings</span>
+        </button>
+      </div>
+
+      {/* Mobile Tab Content matching 8_ProfileScreen */}
+      <div className="md:hidden">
+        {mobileTab === 'account' && !editing && (
+          <div className="space-y-3.5 mb-3.5">
+            {/* Personal Information Key-Value Card */}
+            <div className="bg-white rounded-[14px] p-4 shadow-sm border border-[#e2e8f0]">
+              <div className="flex items-center justify-between mb-3.5">
+                <div className="flex items-center gap-2">
+                  <UserOutlined style={{ fontSize: 18, color: '#4f46e5' }} />
+                  <span className="text-[15px] font-bold text-[#0f172a]">Personal Information</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="bg-transparent border-0 p-0 text-[13px] font-bold text-[#4f46e5] focus:outline-none"
+                >
+                  Edit
+                </button>
+              </div>
+
+              <div className="divide-y divide-[#f1f5f9]">
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <span className="text-[13px] text-[#64748b] font-medium">Full Name</span>
+                  <span className="text-[13px] font-semibold text-[#0f172a] text-right truncate max-w-[62%]">
+                    {profileData?.full_name || user?.name || 'N/A'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <span className="text-[13px] text-[#64748b] font-medium">Phone Number</span>
+                  <span className="text-[13px] font-semibold text-[#0f172a] text-right">
+                    {profileData?.phone || user?.phone || 'N/A'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <span className="text-[13px] text-[#64748b] font-medium">Email Address</span>
+                  <span className="text-[13px] font-semibold text-[#0f172a] text-right truncate max-w-[62%]">
+                    {profileData?.email || user?.email || 'N/A'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <span className="text-[13px] text-[#64748b] font-medium">Delivery Address</span>
+                  <span className="text-[13px] font-semibold text-[#0f172a] text-right break-words max-w-[62%]">
+                    {profileData?.address || 'No address saved'}
+                  </span>
+                </div>
+                {profileData?.landmark && (
+                  <div className="flex items-center justify-between py-2.5 gap-3">
+                    <span className="text-[13px] text-[#64748b] font-medium">Landmark / Gate</span>
+                    <span className="text-[13px] font-semibold text-[#0f172a] text-right break-words max-w-[62%]">
+                      {profileData.landmark}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="w-full mt-3.5 py-2.5 px-3 rounded-lg bg-[#eef2ff] border-0 text-[#4f46e5] text-[13px] font-bold flex items-center justify-center gap-1.5 focus:outline-none"
+              >
+                <EnvironmentOutlined style={{ fontSize: 15 }} />
+                <span>Update Delivery Address &amp; Landmark</span>
+              </button>
+            </div>
+
+            {/* My Linked Retailer Card */}
+            {(() => {
+              const primaryRetailer = profileData?.linkedRetailer || profileData?.linkedRetailers?.[0];
+              return (
+                <div className="bg-white rounded-[14px] p-4 shadow-sm border border-[#e2e8f0]">
+                  <div className="flex items-center justify-between mb-3.5">
+                    <div className="flex items-center gap-2">
+                      <ShopOutlined style={{ fontSize: 18, color: '#059669' }} />
+                      <span className="text-[15px] font-bold text-[#0f172a]">My Linked Retailer</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { window.location.href = '/consumer/retailers'; }}
+                      className="bg-transparent border-0 p-0 text-[13px] font-bold text-[#059669] focus:outline-none"
+                    >
+                      Change
+                    </button>
+                  </div>
+
+                  {primaryRetailer ? (
+                    <>
+                      <div className="flex items-center bg-[#f8fafc] rounded-xl p-3 border border-[#e2e8f0]">
+                        <div className="w-11 h-11 rounded-full bg-[#ecfdf5] flex items-center justify-center shrink-0">
+                          <ShopOutlined style={{ fontSize: 20, color: '#059669' }} />
+                        </div>
+                        <div className="flex-1 min-w-0 ml-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-[#0f172a] truncate">
+                              {primaryRetailer.shopName || primaryRetailer.name}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded-md bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold shrink-0">
+                              Primary
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#64748b] mt-0.5 truncate">
+                            {primaryRetailer.address || primaryRetailer.location || 'Linked store'}
+                          </div>
+                          {primaryRetailer.phone && (
+                            <div className="text-[11px] text-[#64748b] mt-0.5 flex items-center gap-1">
+                              <PhoneOutlined style={{ fontSize: 10 }} />
+                              <span>{primaryRetailer.phone}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => { window.location.href = `/consumer/shop?retailerId=${primaryRetailer.id}`; }}
+                        className="w-full mt-3 py-2.5 px-3 rounded-lg bg-[#059669] border-0 text-white text-[13px] font-bold flex items-center justify-center gap-1.5 focus:outline-none"
+                      >
+                        <ShopOutlined style={{ fontSize: 15 }} />
+                        <span>Shop at Linked Store</span>
+                      </button>
+                    </>
+                  ) : (
+                    <div className="py-5 text-center">
+                      <ShopOutlined style={{ fontSize: 34, color: '#cbd5e1' }} />
+                      <div className="text-sm font-bold text-[#0f172a] mt-2">No Retailer Linked Yet</div>
+                      <div className="text-xs text-[#64748b] mt-1">
+                        Link with a local BIG store to start shopping and earning free cooking gas!
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {mobileTab === 'activity' && (
+          <div className="bg-white rounded-[14px] p-4 shadow-sm border border-[#e2e8f0] mb-4">
+            <div className="flex items-center justify-between mb-3.5">
+              <div className="flex items-center gap-2">
+                <ClockCircleOutlined style={{ fontSize: 18, color: '#4f46e5' }} />
+                <span className="text-[15px] font-bold text-[#0f172a]">Recent Account Activity</span>
+              </div>
+              <span className="text-xs text-[#64748b]">{activity.length} events</span>
+            </div>
+
+            {activity.length === 0 ? (
+              <div className="py-8 px-4 text-center">
+                <ClockCircleOutlined style={{ fontSize: 40, color: '#cbd5e1' }} />
+                <div className="text-sm font-bold text-[#0f172a] mt-2">No Recent Activity</div>
+                <div className="text-xs text-[#64748b] mt-1">
+                  Your gas meter recharges, NFC wallet purchases, and grocery orders will appear here.
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#f1f5f9]">
+                {activity.map((item, idx) => {
+                  const t = String(item.type || '').toLowerCase();
+                  const a = String(item.action || '').toLowerCase();
+                  const conf =
+                    t.includes('recharge') || a.includes('recharge') || a.includes('gas')
+                      ? { icon: <ThunderboltOutlined />, color: '#f59e0b', bg: '#fffbeb', badge: 'Recharge' }
+                      : t.includes('wallet') || a.includes('wallet') || a.includes('pos') || a.includes('nfc')
+                        ? { icon: <CreditCardOutlined />, color: '#10b981', bg: '#ecfdf5', badge: 'Wallet' }
+                        : { icon: <ShoppingOutlined />, color: '#3b82f6', bg: '#eff6ff', badge: 'Order' };
+
+                  return (
+                    <div key={idx} className="py-3 flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[18px]"
+                        style={{ backgroundColor: conf.bg, color: conf.color }}
+                      >
+                        {conf.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-[#0f172a] leading-snug">
+                            {item.action}
+                          </span>
+                          <span
+                            className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border shrink-0"
+                            style={{ backgroundColor: conf.bg, color: conf.color, borderColor: conf.color }}
+                          >
+                            {conf.badge}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#94a3b8] mt-1">{item.time || 'Recent'}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {mobileTab === 'settings' && (
+          <div className="space-y-3.5 mb-4">
+            {/* Notification Preferences */}
+            <div className="bg-white rounded-[14px] p-4 shadow-sm border border-[#e2e8f0]">
+              <div className="flex items-center gap-2 mb-3.5">
+                <BellOutlined style={{ fontSize: 18, color: '#9333ea' }} />
+                <span className="text-[15px] font-bold text-[#0f172a]">Notification Preferences</span>
+              </div>
+
+              <div className="divide-y divide-[#f1f5f9]">
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <div>
+                    <div className="text-[13px] font-bold text-[#0f172a]">Push Notifications</div>
+                    <div className="text-[11px] text-[#64748b] mt-0.5">
+                      Receive live order status updates and discounts
+                    </div>
+                  </div>
+                  <Switch
+                    checked={preferences?.push_notifications ?? true}
+                    onChange={(checked) => handlePreferenceChange('push_notifications', checked)}
+                  />
+                </div>
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <div>
+                    <div className="text-[13px] font-bold text-[#0f172a]">Email Notifications</div>
+                    <div className="text-[11px] text-[#64748b] mt-0.5">
+                      Receive order invoices and receipts via email
+                    </div>
+                  </div>
+                  <Switch
+                    checked={preferences?.email_notifications ?? true}
+                    onChange={(checked) => handlePreferenceChange('email_notifications', checked)}
+                  />
+                </div>
+                <div className="flex items-center justify-between py-2.5 gap-3">
+                  <div>
+                    <div className="text-[13px] font-bold text-[#0f172a]">SMS Notifications</div>
+                    <div className="text-[11px] text-[#64748b] mt-0.5">
+                      Receive SMS tokens and essential account alerts
+                    </div>
+                  </div>
+                  <Switch
+                    checked={preferences?.sms_notifications ?? false}
+                    onChange={(checked) => handlePreferenceChange('sms_notifications', checked)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Security & Access */}
+            <div className="bg-white rounded-[14px] p-4 shadow-sm border border-[#e2e8f0] space-y-2.5">
+              <div className="flex items-center gap-2 mb-1">
+                <LockOutlined style={{ fontSize: 18, color: '#ea580c' }} />
+                <span className="text-[15px] font-bold text-[#0f172a]">Security &amp; Access</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsPinModalOpen(true)}
+                className="w-full flex items-center p-3 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] text-left focus:outline-none"
+              >
+                <div className="w-9 h-9 rounded-full bg-[#fff7ed] flex items-center justify-center shrink-0">
+                  <KeyOutlined style={{ fontSize: 17, color: '#ea580c' }} />
+                </div>
+                <div className="flex-1 min-w-0 mx-3">
+                  <div className="text-[13px] font-bold text-[#0f172a]">Change 4-Digit Security PIN</div>
+                  <div className="text-[11px] text-[#64748b]">Used for POS orders and wallet payment verification</div>
+                </div>
+                <RightOutlined style={{ fontSize: 12, color: '#94a3b8' }} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { window.location.href = '/consumer/wallet'; }}
+                className="w-full flex items-center p-3 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] text-left focus:outline-none"
+              >
+                <div className="w-9 h-9 rounded-full bg-[#ecfdf5] flex items-center justify-center shrink-0">
+                  <CreditCardOutlined style={{ fontSize: 17, color: '#059669' }} />
+                </div>
+                <div className="flex-1 min-w-0 mx-3">
+                  <div className="text-[13px] font-bold text-[#0f172a]">Manage Payment Methods</div>
+                  <div className="text-[11px] text-[#64748b]">Manage linked NFC Cards and payment wallets</div>
+                </div>
+                <RightOutlined style={{ fontSize: 12, color: '#94a3b8' }} />
+              </button>
+
+              <a
+                href="https://big.co.rw/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center p-3 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] text-left no-underline"
+              >
+                <div className="w-9 h-9 rounded-full bg-[#eff6ff] flex items-center justify-center shrink-0">
+                  <SafetyCertificateOutlined style={{ fontSize: 17, color: '#2563eb' }} />
+                </div>
+                <div className="flex-1 min-w-0 mx-3">
+                  <div className="text-[13px] font-bold text-[#0f172a]">Privacy Policy</div>
+                  <div className="text-[11px] text-[#64748b]">View how we collect and protect your data</div>
+                </div>
+                <ExportOutlined style={{ fontSize: 13, color: '#94a3b8' }} />
+              </a>
+
+              <a
+                href="https://big.co.rw/terms-of-service"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center p-3 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] text-left no-underline"
+              >
+                <div className="w-9 h-9 rounded-full bg-[#eff6ff] flex items-center justify-center shrink-0">
+                  <FileTextOutlined style={{ fontSize: 17, color: '#2563eb' }} />
+                </div>
+                <div className="flex-1 min-w-0 mx-3">
+                  <div className="text-[13px] font-bold text-[#0f172a]">Terms of Service</div>
+                  <div className="text-[11px] text-[#64748b]">Review terms governing BIG platform use</div>
+                </div>
+                <ExportOutlined style={{ fontSize: 13, color: '#94a3b8' }} />
+              </a>
+
+              <button
+                type="button"
+                onClick={logout}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-[10px] bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[13px] font-bold focus:outline-none"
+              >
+                <LogoutOutlined />
+                <span>Log Out from All Devices</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       <Row gutter={[24, 24]}>
-        {/* Personal Information */}
+        {/* Personal Information (Single Form: hidden on mobile unless editing; always shown on desktop) */}
         <Col xs={24} lg={16}>
-          <Card title={<><UserOutlined /> Personal Information</>}>
+          <Card
+            title={<><UserOutlined /> Personal Information</>}
+            className={editing ? '' : 'hidden md:block'}
+          >
             <Form
               form={form}
               layout="vertical"
               onFinish={handleSave}
             >
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item name="name" label="Full Name">
                     <Input
                       prefix={<UserOutlined />}
@@ -284,7 +727,7 @@ export const ProfilePage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item name="phone" label="Phone Number">
                     <Input
                       prefix={<PhoneOutlined />}
@@ -295,7 +738,7 @@ export const ProfilePage: React.FC = () => {
                 </Col>
               </Row>
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item name="email" label="Email Address">
                     <Input
                       prefix={<MailOutlined />}
@@ -304,7 +747,7 @@ export const ProfilePage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item name="address" label="Delivery Address">
                     <Input
                       prefix={<HomeOutlined />}
@@ -332,8 +775,8 @@ export const ProfilePage: React.FC = () => {
             </Form>
           </Card>
 
-          {/* Settings */}
-          <Card title={<><BellOutlined /> Preferences & Settings</>} style={{ marginTop: 24 }}>
+          {/* Settings (Desktop only — mobile shown under Settings tab above) */}
+          <Card className="hidden md:block" title={<><BellOutlined /> Preferences & Settings</>} style={{ marginTop: 24 }}>
             <List>
               <List.Item
                 actions={[
@@ -381,10 +824,10 @@ export const ProfilePage: React.FC = () => {
           </Card>
         </Col>
 
-        {/* Sidebar */}
-        <Col xs={24} lg={8}>
-          {/* Account Stats */}
-          <Card>
+        {/* Sidebar (Desktop only — mobile shown inside Account / Activity / Settings tabs above) */}
+        <Col xs={24} lg={8} className="hidden md:block">
+          {/* Account Stats (Desktop only — mobile shown above) */}
+          <Card className="hidden md:block">
             <Row gutter={16}>
               <Col span={12}>
                 <div style={{ textAlign: 'center', padding: '16px 0' }}>

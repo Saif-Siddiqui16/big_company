@@ -27,8 +27,15 @@ import {
   MobileOutlined,
   FileTextOutlined,
   ArrowUpOutlined,
+  ArrowDownOutlined,
   DollarOutlined,
   CheckOutlined,
+  FireOutlined,
+  ShoppingOutlined,
+  ReloadOutlined,
+  CheckCircleOutlined,
+  LeftOutlined,
+  RightOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { consumerApi, nfcApi } from '../../services/apiService';
@@ -104,6 +111,12 @@ const ConsumerWalletPage: React.FC = () => {
   const [selectedCard, setSelectedCard] = useState<any>(null);
   
   const [activeTab, setActiveTab] = useState('transactions');
+  const [mobileTxPage, setMobileTxPage] = useState(1);
+
+  const handleMobileTabChange = (tab: string) => {
+    setActiveTab(tab);
+    setMobileTxPage(1);
+  };
 
   const [topUpForm] = Form.useForm();
   const selectedPaymentMethod = Form.useWatch('payment_method', topUpForm);
@@ -379,18 +392,41 @@ const ConsumerWalletPage: React.FC = () => {
 
   return (
       <div style={{ padding: '24px' }} className="wallet-page">
-          <div style={{ marginBottom: 32 }}>
-              <Title level={2} style={{ margin: 0, display: 'flex', alignItems: 'center' }}>
-                  <WalletOutlined style={{ marginRight: 16, color: '#333' }} />
-                  Wallet & Cards
+          <style>{`
+            .no-scrollbar::-webkit-scrollbar { display: none; }
+            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+            @media (max-width: 767px) {
+              .wallet-page { padding: 0 !important; }
+              .wallet-header { margin-bottom: 14px !important; }
+              .wallet-header-title { font-size: 20px !important; }
+              .wallet-header-sub { font-size: 12px !important; }
+              .wallet-cards-row { row-gap: 10px !important; margin-bottom: 12px !important; margin-left: -5px !important; margin-right: -5px !important; }
+              .wallet-cards-row > .ant-col { padding-left: 5px !important; padding-right: 5px !important; }
+              .wallet-hero-card { min-height: auto !important; border-radius: 14px !important; }
+              .wallet-hero-card .ant-card-body { padding: 14px 16px !important; }
+              .wallet-hero-amount { font-size: 26px !important; margin: 4px 0 !important; }
+              .wallet-sub-card { border-radius: 14px !important; }
+              .wallet-sub-card .ant-card-body { padding: 12px !important; }
+              .wallet-sub-value { font-size: 15px !important; }
+              .wallet-sub-card .ant-btn { height: 34px !important; font-size: 12px !important; padding: 0 8px !important; }
+              .wallet-ussd-alert { margin-bottom: 12px !important; border-radius: 12px !important; padding: 10px 12px !important; }
+              .wallet-tabs-card { border-radius: 14px !important; overflow: hidden; }
+              .wallet-tabs-card .ant-card-body { padding: 0 !important; }
+            }
+          `}</style>
+          <div className="wallet-header" style={{ marginBottom: 32 }}>
+              <Title level={2} className="wallet-header-title" style={{ margin: 0, display: 'flex', alignItems: 'center' }}>
+                  <WalletOutlined style={{ marginRight: 10, color: '#333' }} />
+                  Wallet &amp; Cards
               </Title>
-              <Text type="secondary" style={{ fontSize: 16 }}>Manage your balances and NFC payment cards</Text>
+              <Text type="secondary" className="wallet-header-sub" style={{ fontSize: 16 }}>Manage your balances and NFC payment cards</Text>
           </div>
 
-          <Row gutter={[24, 24]} style={{ marginBottom: 32 }}>
+          <Row gutter={[24, 24]} className="wallet-cards-row" style={{ marginBottom: 32 }}>
                {/* Available Balance Summary Card */}
                <Col xs={24} lg={8}>
                    <Card 
+                       className="wallet-hero-card"
                        style={{ 
                            height: '100%', 
                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -404,8 +440,8 @@ const ConsumerWalletPage: React.FC = () => {
                        }}
                        bodyStyle={{ padding: '24px' }}
                    >
-                       <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14 }}>Available Linked Wallet Balance</Text>
-                       <Title level={1} style={{ color: 'white', margin: '8px 0', fontSize: 36 }}>
+                       <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Available Linked Wallet Balance</Text>
+                       <Title level={1} className="wallet-hero-amount" style={{ color: 'white', margin: '8px 0', fontSize: 36 }}>
                            {(balance?.availableBalance || 0).toLocaleString()} RWF
                        </Title>
                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>Dashboard + Credit Balance</Text>
@@ -413,23 +449,24 @@ const ConsumerWalletPage: React.FC = () => {
                </Col>
 
                {/* Dashboard Balance Card */}
-               <Col xs={24} sm={12} lg={8}>
+               <Col xs={12} sm={12} lg={8}>
                    <Card 
+                       className="wallet-sub-card"
                        style={{ borderRadius: 16, height: '100%' }}
                        bodyStyle={{ padding: '24px' }}
                    >
-                       <Space align="start" style={{ marginBottom: 20 }}>
-                           <div style={{ background: '#e6f7ff', padding: 10, borderRadius: 8 }}>
-                               <WalletOutlined style={{ fontSize: 24, color: '#1890ff' }} />
+                       <div className="flex items-start gap-2 mb-3 md:mb-5">
+                           <div style={{ background: '#e6f7ff', padding: 8, borderRadius: 8, flexShrink: 0 }}>
+                               <WalletOutlined style={{ fontSize: 20, color: '#1890ff' }} />
                            </div>
-                           <div>
-                               <Text type="secondary" style={{ fontSize: 12 }}>Dashboard Balance</Text>
-                               <Title level={3} style={{ margin: 0 }}>{(balance?.dashboardBalance || 0).toLocaleString()} RWF</Title>
-                               <Text style={{ fontSize: 11, color: '#8c8c8c' }}>Main wallet</Text>
+                           <div className="min-w-0 flex-1">
+                               <Text type="secondary" style={{ fontSize: 11, display: 'block' }}>Dashboard Balance</Text>
+                               <Title level={3} className="wallet-sub-value" style={{ margin: 0 }}>{(balance?.dashboardBalance || 0).toLocaleString()} RWF</Title>
+                               <Text style={{ fontSize: 10, color: '#8c8c8c' }}>Main wallet</Text>
                            </div>
-                       </Space>
+                       </div>
                        
-                       <Space direction="vertical" style={{ width: '100%' }} size={12}>
+                       <Space direction="vertical" style={{ width: '100%' }} size={8}>
                            <Button 
                                type="primary" 
                                icon={<PlusOutlined />} 
@@ -454,23 +491,24 @@ const ConsumerWalletPage: React.FC = () => {
                </Col>
 
                {/* Credit Balance Card */}
-               <Col xs={24} sm={12} lg={8}>
+               <Col xs={12} sm={12} lg={8}>
                    <Card 
+                       className="wallet-sub-card"
                        style={{ borderRadius: 16, height: '100%' }}
                        bodyStyle={{ padding: '24px' }}
                    >
-                       <Space align="start" style={{ marginBottom: 20 }}>
-                           <div style={{ background: '#f6ffed', padding: 10, borderRadius: 8 }}>
-                               <CreditCardOutlined style={{ fontSize: 24, color: '#52c41a' }} />
+                       <div className="flex items-start gap-2 mb-3 md:mb-5">
+                           <div style={{ background: '#f6ffed', padding: 8, borderRadius: 8, flexShrink: 0 }}>
+                               <CreditCardOutlined style={{ fontSize: 20, color: '#52c41a' }} />
                            </div>
-                           <div>
-                               <Text type="secondary" style={{ fontSize: 12 }}>Credit Balance</Text>
-                               <Title level={3} style={{ margin: 0 }}>{(balance?.creditBalance || 0).toLocaleString()} RWF</Title>
-                               <Text style={{ fontSize: 11, color: '#8c8c8c' }}>Credit Balance</Text>
+                           <div className="min-w-0 flex-1">
+                               <Text type="secondary" style={{ fontSize: 11, display: 'block' }}>Credit Balance</Text>
+                               <Title level={3} className="wallet-sub-value" style={{ margin: 0 }}>{(balance?.creditBalance || 0).toLocaleString()} RWF</Title>
+                               <Text style={{ fontSize: 10, color: '#8c8c8c' }}>Credit Balance</Text>
                            </div>
-                       </Space>
+                       </div>
 
-                       <Space direction="vertical" style={{ width: '100%' }} size={12}>
+                       <Space direction="vertical" style={{ width: '100%' }} size={8}>
                             <Button 
                                 type="primary" 
                                 icon={<PlusOutlined />} 
@@ -511,6 +549,7 @@ const ConsumerWalletPage: React.FC = () => {
           </Row>
 
           <Alert
+            className="wallet-ussd-alert"
             message="Access your wallet via USSD"
             description={
               <span>Dial <Text strong code>*939#</Text> from your registered phone to check balance without internet.</span>
@@ -521,154 +560,402 @@ const ConsumerWalletPage: React.FC = () => {
             style={{ marginBottom: 24 }}
           />
 
-          <Card>
-              <Tabs
-                  activeKey={activeTab}
-                  onChange={setActiveTab}
-                  items={[
-                      {
-                          key: 'transactions',
-                          label: <span><HistoryOutlined /> Transactions</span>,
-                          children: (
-                              <Table
-                                  columns={transactionColumns}
-                                  dataSource={transactions}
-                                  rowKey="id"
-                                  loading={loading}
-                                  pagination={{ pageSize: 10 }}
-                              />
-                          )
-                      },
-                      {
-                        key: 'active_loans',
-                        label: <span><DollarOutlined /> Active Loans</span>,
-                        children: (
-                            <div style={{ padding: '24px 0' }}>
-                                <Table 
-                                    dataSource={activeLoans.filter(l => l.status?.toLowerCase() === 'active' || l.status?.toLowerCase() === 'approved')}
+          <Card className="wallet-tabs-card">
+              {/* Desktop Tabs + Tables (unchanged) */}
+              <div className="hidden md:block">
+                <Tabs
+                    activeKey={activeTab}
+                    onChange={setActiveTab}
+                    items={[
+                        {
+                            key: 'transactions',
+                            label: <span><HistoryOutlined /> Transactions</span>,
+                            children: (
+                                <Table
+                                    columns={transactionColumns}
+                                    dataSource={transactions}
                                     rowKey="id"
+                                    loading={loading}
                                     pagination={{ pageSize: 10 }}
-                                    columns={[
-                                        {
-                                            title: 'Loan ID',
-                                            dataIndex: 'id',
-                                            key: 'id',
-                                            render: (id) => <Text code>LOAN-{id}</Text>
-                                        },
-                                        {
-                                            title: 'Principal',
-                                            dataIndex: 'amount',
-                                            key: 'amount',
-                                            render: (amount) => <Text>{amount.toLocaleString()} RWF</Text>
-                                        },
-                                        {
-                                            title: 'Interest (10%)',
-                                            dataIndex: 'interestAmount',
-                                            key: 'interestAmount',
-                                            render: (interest) => <Text type="secondary">{interest?.toLocaleString()} RWF</Text>
-                                        },
-                                        {
-                                            title: 'Total Repayable',
-                                            dataIndex: 'totalRepayable',
-                                            key: 'totalRepayable',
-                                            render: (total) => <Text strong>{total?.toLocaleString()} RWF</Text>
-                                        },
-                                        {
-                                            title: 'Remaining Balance',
-                                            dataIndex: 'remainingBalance',
-                                            key: 'remainingBalance',
-                                            render: (balance) => <Text strong style={{ color: '#722ed1' }}>{balance?.toLocaleString()} RWF</Text>
-                                        },
-                                        {
-                                            title: 'Due Date',
-                                            dataIndex: 'dueDate',
-                                            key: 'dueDate',
-                                            render: (date) => <Text type="danger">{new Date(date).toLocaleDateString()}</Text>
-                                        },
-                                        {
-                                            title: 'Action',
-                                            key: 'action',
-                                            render: (_, record) => (
-                                                <Button 
-                                                    type="primary" 
-                                                    danger 
-                                                    size="small" 
-                                                    onClick={() => {
-                                                        setSelectedLoan(record);
-                                                        setRepayModalVisible(true);
-                                                    }}
-                                                >
-                                                    Repay Now
-                                                </Button>
-                                            )
-                                        }
-                                    ]}
                                 />
-                            </div>
-                        )
-                      },
-                       {
-                           key: 'cards',
-                           label: <span><CreditCardOutlined /> My NFC Cards ({nfcCards.length}/3)</span>,
-                           children: (
-                               <div style={{ padding: '24px 0' }}>
-                                   <Row gutter={[24, 24]}>
-                                       {nfcCards.map(card => (
-                                           <Col xs={24} sm={12} md={8} key={card.id}>
-                                               <Card 
-                                                   style={{ 
-                                                       borderRadius: 16,
-                                                       background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                                       color: 'white',
-                                                       border: 'none',
-                                                       position: 'relative',
-                                                       overflow: 'hidden',
-                                                       minHeight: 180
-                                                   }}
-                                                   bodyStyle={{ padding: '24px' }}
-                                               >
-                                                   <div style={{ position: 'absolute', top: 20, right: 20 }}>
-                                                       <Tag color="#1890ff" style={{ border: 'none', borderRadius: 4, fontWeight: 'bold' }}>Primary</Tag>
-                                                   </div>
-                                                   <CreditCardOutlined style={{ fontSize: 32, marginBottom: 20, opacity: 0.8 }} />
-                                                   <div>
-                                                       <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, display: 'block' }}>NFC Card ({card.uid.slice(-4)})</Text>
-                                                       <Title level={4} style={{ color: 'white', margin: '4px 0' }}>{card.nickname || `NFC-${card.uid.slice(-4)}`}</Title>
-                                                   </div>
-                                                   <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                                       <div style={{ flex: 1 }}>
-                                                           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>Dashboard Balance</Text>
-                                                           <div style={{ fontSize: 16, fontWeight: 'bold' }}>{(balance?.dashboardBalance || 0).toLocaleString()} RWF</div>
-                                                       </div>
-                                                       <div style={{ flex: 1, textAlign: 'right' }}>
-                                                           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>Credit Balance</Text>
-                                                           <div style={{ fontSize: 16, fontWeight: 'bold' }}>{(balance?.creditBalance || 0).toLocaleString()} RWF</div>
-                                                       </div>
-                                                   </div>
-                                                   <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                                                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 10 }}>UID: {card.uid}</Text>
-                                                       {card.card_number && <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 10 }}>Card No: {card.card_number}</Text>}
-                                                   </div>
-                                               </Card>
-                                           </Col>
-                                       ))}
+                            )
+                        },
+                        {
+                          key: 'active_loans',
+                          label: <span><DollarOutlined /> Active Loans</span>,
+                          children: (
+                              <div className="py-6">
+                                  <Table 
+                                      dataSource={activeLoans.filter(l => l.status?.toLowerCase() === 'active' || l.status?.toLowerCase() === 'approved')}
+                                      rowKey="id"
+                                      pagination={{ pageSize: 10 }}
+                                      columns={[
+                                          {
+                                              title: 'Loan ID',
+                                              dataIndex: 'id',
+                                              key: 'id',
+                                              render: (id) => <Text code>LOAN-{id}</Text>
+                                          },
+                                          {
+                                              title: 'Principal',
+                                              dataIndex: 'amount',
+                                              key: 'amount',
+                                              render: (amount) => <Text>{amount.toLocaleString()} RWF</Text>
+                                          },
+                                          {
+                                              title: 'Interest (10%)',
+                                              dataIndex: 'interestAmount',
+                                              key: 'interestAmount',
+                                              render: (interest) => <Text type="secondary">{interest?.toLocaleString()} RWF</Text>
+                                          },
+                                          {
+                                              title: 'Total Repayable',
+                                              dataIndex: 'totalRepayable',
+                                              key: 'totalRepayable',
+                                              render: (total) => <Text strong>{total?.toLocaleString()} RWF</Text>
+                                          },
+                                          {
+                                              title: 'Remaining Balance',
+                                              dataIndex: 'remainingBalance',
+                                              key: 'remainingBalance',
+                                              render: (balance) => <Text strong style={{ color: '#722ed1' }}>{balance?.toLocaleString()} RWF</Text>
+                                          },
+                                          {
+                                              title: 'Due Date',
+                                              dataIndex: 'dueDate',
+                                              key: 'dueDate',
+                                              render: (date) => <Text type="danger">{new Date(date).toLocaleDateString()}</Text>
+                                          },
+                                          {
+                                              title: 'Action',
+                                              key: 'action',
+                                              render: (_, record) => (
+                                                  <Button 
+                                                      type="primary" 
+                                                      danger 
+                                                      size="small" 
+                                                      onClick={() => {
+                                                          setSelectedLoan(record);
+                                                          setRepayModalVisible(true);
+                                                      }}
+                                                  >
+                                                      Repay Now
+                                                  </Button>
+                                              )
+                                          }
+                                      ]}
+                                  />
+                              </div>
+                          )
+                        },
+                         {
+                             key: 'cards',
+                             label: <span><CreditCardOutlined /> My NFC Cards ({nfcCards.length}/3)</span>,
+                             children: (
+                                 <div style={{ padding: '24px 0' }}>
+                                     <Row gutter={[24, 24]}>
+                                         {nfcCards.map(card => (
+                                             <Col xs={24} sm={12} md={8} key={card.id}>
+                                                 <Card 
+                                                     style={{ 
+                                                         borderRadius: 16,
+                                                         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                                         color: 'white',
+                                                         border: 'none',
+                                                         position: 'relative',
+                                                         overflow: 'hidden',
+                                                         minHeight: 180
+                                                     }}
+                                                     bodyStyle={{ padding: '24px' }}
+                                                 >
+                                                     <div style={{ position: 'absolute', top: 20, right: 20 }}>
+                                                         <Tag color="#1890ff" style={{ border: 'none', borderRadius: 4, fontWeight: 'bold' }}>Primary</Tag>
+                                                     </div>
+                                                     <CreditCardOutlined style={{ fontSize: 32, marginBottom: 20, opacity: 0.8 }} />
+                                                     <div>
+                                                         <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, display: 'block' }}>NFC Card ({card.uid.slice(-4)})</Text>
+                                                         <Title level={4} style={{ color: 'white', margin: '4px 0' }}>{card.nickname || `NFC-${card.uid.slice(-4)}`}</Title>
+                                                     </div>
+                                                     <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                                         <div style={{ flex: 1 }}>
+                                                             <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>Dashboard Balance</Text>
+                                                             <div style={{ fontSize: 16, fontWeight: 'bold' }}>{(balance?.dashboardBalance || 0).toLocaleString()} RWF</div>
+                                                         </div>
+                                                         <div style={{ flex: 1, textAlign: 'right' }}>
+                                                             <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>Credit Balance</Text>
+                                                             <div style={{ fontSize: 16, fontWeight: 'bold' }}>{(balance?.creditBalance || 0).toLocaleString()} RWF</div>
+                                                         </div>
+                                                     </div>
+                                                     <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                                                         <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 10 }}>UID: {card.uid}</Text>
+                                                         {card.card_number && <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 10 }}>Card No: {card.card_number}</Text>}
+                                                     </div>
+                                                 </Card>
+                                             </Col>
+                                         ))}
+                                     </Row>
+                                 </div>
+                             )
+                         },
+                         {
+                             key: 'dashboard_ledger',
+                             label: <span><FileTextOutlined /> Dashboard Ledger</span>,
+                             children: (
+                                 <div className="py-6">
+                                     <Table columns={transactionColumns} dataSource={transactions.filter(t => t.balance_type === 'dashboard')} rowKey="id" pagination={{ pageSize: 10 }} />
+                                 </div>
+                             )
+                         },
+                         {
+                             key: 'credit_ledger',
+                             label: <span><DollarOutlined /> Credit Ledger</span>,
+                             children: (
+                                 <div className="py-6">
+                                     <Table columns={transactionColumns} dataSource={transactions.filter(t => t.balance_type === 'credit')} rowKey="id" pagination={{ pageSize: 10 }} />
+                                 </div>
+                             )
+                         }
+                    ]}
+                />
+              </div>
 
-                                   </Row>
-                               </div>
-                           )
-                       },
-                       {
-                           key: 'dashboard_ledger',
-                           label: <span><FileTextOutlined /> Dashboard Ledger</span>,
-                           children: <div style={{ padding: '24px 0' }}><Table columns={transactionColumns} dataSource={transactions.filter(t => t.balance_type === 'dashboard')} rowKey="id" pagination={{ pageSize: 10 }} /></div>
-                       },
-                       {
-                           key: 'credit_ledger',
-                           label: <span><DollarOutlined /> Credit Ledger</span>,
-                           children: <div style={{ padding: '24px 0' }}><Table columns={transactionColumns} dataSource={transactions.filter(t => t.balance_type === 'credit')} rowKey="id" pagination={{ pageSize: 10 }} /></div>
-                       }
-                  ]}
-              />
+              {/* Mobile Tabs & Content matching 4_WalletCardsScreen */}
+              <div className="md:hidden">
+                <div className="flex overflow-x-auto no-scrollbar border-b border-[#e2e8f0]">
+                  {[
+                    { key: 'transactions', label: 'Transactions', icon: <HistoryOutlined style={{ fontSize: 13 }} /> },
+                    { key: 'active_loans', label: 'Active Loans', icon: <DollarOutlined style={{ fontSize: 13 }} /> },
+                    { key: 'cards', label: `My NFC Cards (${nfcCards.length}/3)`, icon: <CreditCardOutlined style={{ fontSize: 13 }} /> },
+                    { key: 'dashboard_ledger', label: 'Dashboard Ledger', icon: <FileTextOutlined style={{ fontSize: 13 }} /> },
+                    { key: 'credit_ledger', label: 'Credit Ledger', icon: <DollarOutlined style={{ fontSize: 13 }} /> },
+                  ].map((tab) => {
+                    const isActive = activeTab === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => handleMobileTabChange(tab.key)}
+                        className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-3 border-0 border-b-2 bg-transparent focus:outline-none text-xs transition-colors ${
+                          isActive
+                            ? 'border-[#1677ff] text-[#1677ff] font-bold'
+                            : 'border-transparent text-[#64748b] font-semibold'
+                        }`}
+                      >
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(activeTab === 'transactions' || activeTab === 'dashboard_ledger' || activeTab === 'credit_ledger') && (() => {
+                  const list = activeTab === 'dashboard_ledger'
+                    ? transactions.filter(t => t.balance_type === 'dashboard')
+                    : activeTab === 'credit_ledger'
+                      ? transactions.filter(t => t.balance_type === 'credit')
+                      : transactions;
+                  const perPage = 10;
+                  const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+                  const safePage = Math.min(mobileTxPage, totalPages);
+                  const pagedList = list.slice((safePage - 1) * perPage, safePage * perPage);
+
+                  return (
+                    <div>
+                      {list.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-[#94a3b8]">No transactions found.</div>
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] text-[10.5px] font-bold uppercase tracking-wide text-[#64748b]">
+                            <span>Transaction</span>
+                            <span>Amount / Status</span>
+                          </div>
+                          <div className="divide-y divide-[#f1f5f9]">
+                            {pagedList.map((rec) => {
+                              const tLower = String(rec.type || '').toLowerCase();
+                              const isGas = tLower.includes('gas');
+                              const isTopup = tLower.includes('top_up');
+                              const isRefund = tLower.includes('refund');
+                              const isLoanOrCredit = tLower.includes('loan') || tLower.includes('credit');
+                              const typeStyle = isGas
+                                ? { bg: '#fff7e6', border: '#ffd591', text: '#d46b08', label: tLower.includes('recharge') ? 'Gas Recharge' : 'Gas', icon: <FireOutlined style={{ fontSize: 16 }} /> }
+                                : isTopup
+                                  ? { bg: '#f6ffed', border: '#b7eb8f', text: '#389e0d', label: 'Top-up', icon: <ArrowDownOutlined style={{ fontSize: 16 }} /> }
+                                  : isRefund
+                                    ? { bg: '#e6fffb', border: '#87e8de', text: '#08979c', label: 'Refund', icon: <ReloadOutlined style={{ fontSize: 16 }} /> }
+                                    : isLoanOrCredit
+                                      ? { bg: '#f9f0ff', border: '#d3adf7', text: '#531dab', label: tLower.includes('loan') ? 'Loan' : 'Credit', icon: <CreditCardOutlined style={{ fontSize: 16 }} /> }
+                                      : { bg: '#fff1f0', border: '#ffa39e', text: '#cf1322', label: 'Purchase', icon: <ShoppingOutlined style={{ fontSize: 16 }} /> };
+
+                              const sLower = String(rec.status || '').toLowerCase();
+                              const statusColor = (sLower === 'completed' || sLower === 'approved' || sLower === 'active' || sLower === 'paid')
+                                ? '#389e0d'
+                                : (sLower === 'pending' || sLower === 'submitted' || sLower === 'reviewing')
+                                  ? '#d48806'
+                                  : '#cf1322';
+
+                              const dateStr = rec.created_at
+                                ? new Date(rec.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })
+                                : 'Recent';
+
+                              return (
+                                <div key={rec.id} className="flex items-center gap-3 px-3.5 py-3">
+                                  <div
+                                    className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                                    style={{ backgroundColor: typeStyle.bg, border: `1px solid ${typeStyle.border}`, color: typeStyle.text }}
+                                  >
+                                    {typeStyle.icon}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-[13px] font-semibold text-[#0f172a] truncate">{rec.description}</div>
+                                    <div className="text-[11px] text-[#94a3b8] mt-0.5 truncate">
+                                      {dateStr} • {rec.balance_type === 'dashboard' ? 'Dashboard' : 'Credit'} • {typeStyle.label}
+                                    </div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className={`text-[13px] font-bold ${rec.amount > 0 ? 'text-[#16a34a]' : 'text-[#dc2626]'}`}>
+                                      {rec.amount > 0 ? '+' : ''}{rec.amount.toLocaleString()} RWF
+                                    </div>
+                                    <div className="inline-flex items-center justify-end gap-1.5 mt-0.5">
+                                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusColor }} />
+                                      <span className="text-[10.5px] font-semibold capitalize" style={{ color: statusColor }}>
+                                        {rec.status}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          {list.length > perPage && (
+                            <div className="flex items-center justify-center gap-3 py-3 border-t border-[#f1f5f9]">
+                              <button
+                                type="button"
+                                disabled={safePage === 1}
+                                onClick={() => setMobileTxPage((p) => Math.max(1, p - 1))}
+                                className={`w-7 h-7 rounded-md border border-[#d9d9d9] bg-white flex items-center justify-center text-[#0f172a] ${safePage === 1 ? 'opacity-40' : ''}`}
+                              >
+                                <LeftOutlined style={{ fontSize: 11 }} />
+                              </button>
+                              <span className="text-xs font-semibold text-[#64748b]">
+                                Page {safePage} of {totalPages}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={safePage === totalPages}
+                                onClick={() => setMobileTxPage((p) => Math.min(totalPages, p + 1))}
+                                className={`w-7 h-7 rounded-md border border-[#d9d9d9] bg-white flex items-center justify-center text-[#0f172a] ${safePage === totalPages ? 'opacity-40' : ''}`}
+                              >
+                                <RightOutlined style={{ fontSize: 11 }} />
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {activeTab === 'active_loans' && (() => {
+                  const loansList = activeLoans.filter(l => l.status?.toLowerCase() === 'active' || l.status?.toLowerCase() === 'approved');
+                  return (
+                    <div className="p-3.5">
+                      {loansList.length === 0 ? (
+                        <div className="py-6 flex flex-col items-center text-center">
+                          <CheckCircleOutlined style={{ fontSize: 40, color: '#10b981' }} />
+                          <div className="text-sm font-bold text-[#0f172a] mt-2">No Active Loans</div>
+                          <div className="text-xs text-[#94a3b8] mt-1">
+                            You have no active or approved loans at the moment.
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {loansList.map((loan: any) => (
+                            <div key={loan.id} className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-extrabold text-[#0f172a]">LOAN-{loan.id}</span>
+                                <span className="px-2 py-0.5 rounded-md bg-[#dcfce7] text-[#166534] text-[10px] font-extrabold uppercase">
+                                  {(loan.status || 'ACTIVE').toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-2 gap-3 mt-3">
+                                <div>
+                                  <div className="text-[11px] text-[#64748b]">Principal</div>
+                                  <div className="text-xs font-bold text-[#0f172a]">{(Number(loan.amount) || 0).toLocaleString()} RWF</div>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] text-[#64748b]">Interest (10%)</div>
+                                  <div className="text-xs font-bold text-[#0f172a]">{(Number(loan.interestAmount) || 0).toLocaleString()} RWF</div>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] text-[#64748b]">Total Repayable</div>
+                                  <div className="text-xs font-bold text-[#0f172a]">{(Number(loan.totalRepayable) || 0).toLocaleString()} RWF</div>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] text-[#64748b]">Remaining Balance</div>
+                                  <div className="text-xs font-bold text-[#722ed1]">{(Number(loan.remainingBalance) || 0).toLocaleString()} RWF</div>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] text-[#64748b]">Due Date</div>
+                                  <div className="text-xs font-bold text-[#ef4444]">
+                                    {loan.dueDate ? new Date(loan.dueDate).toLocaleDateString() : '-'}
+                                  </div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLoan(loan);
+                                  setRepayModalVisible(true);
+                                }}
+                                className="w-full mt-3 py-2.5 rounded-lg border-0 bg-[#1677ff] text-white text-xs font-bold"
+                              >
+                                Repay Now
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {activeTab === 'cards' && (
+                  <div className="p-3.5 space-y-3">
+                    {nfcCards.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-[#94a3b8]">No NFC cards linked.</div>
+                    ) : (
+                      nfcCards.map((card) => (
+                        <div
+                          key={card.id}
+                          className="rounded-2xl p-4 text-white relative overflow-hidden"
+                          style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <CreditCardOutlined style={{ fontSize: 26, opacity: 0.85 }} />
+                            <span className="px-2 py-0.5 rounded bg-[#1890ff] text-white text-[10px] font-bold">Primary</span>
+                          </div>
+                          <div className="text-[11px] text-white/75">NFC Card ({card.uid.slice(-4)})</div>
+                          <div className="text-base font-extrabold mt-0.5">{card.nickname || `NFC-${card.uid.slice(-4)}`}</div>
+                          <div className="flex items-start justify-between gap-2 mt-3">
+                            <div>
+                              <div className="text-[10.5px] text-white/70">Dashboard Balance</div>
+                              <div className="text-sm font-bold">{(balance?.dashboardBalance || 0).toLocaleString()} RWF</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-[10.5px] text-white/70">Credit Balance</div>
+                              <div className="text-sm font-bold">{(balance?.creditBalance || 0).toLocaleString()} RWF</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between mt-2.5 text-[10px] text-white/60">
+                            <span>UID: {card.uid}</span>
+                            {card.card_number && <span>Card No: {card.card_number}</span>}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
           </Card>
 
           <Modal title="Top Up Wallet" open={topUpModalVisible} onCancel={() => setTopUpModalVisible(false)} footer={null}>

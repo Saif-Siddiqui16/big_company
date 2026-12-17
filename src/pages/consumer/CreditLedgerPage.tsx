@@ -220,7 +220,7 @@ const CreditLedgerPage: React.FC = () => {
 
   if (!loan) {
     return (
-      <div style={{ padding: 24 }}>
+      <div className="p-0 md:p-6">
         <Card loading={loading}>
           <div style={{ textAlign: 'center', padding: 48 }}>
             <CreditCardOutlined style={{ fontSize: 48, color: '#d9d9d9', marginBottom: 16 }} />
@@ -236,10 +236,10 @@ const CreditLedgerPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 24 }}>
-        <Title level={2}>Credit Ledger</Title>
-        <Text type="secondary">Manage your loan payments and view payment schedule</Text>
+    <div className="p-0 md:p-6">
+      <div className="mb-3 md:mb-6">
+        <Title level={2} className="!text-xl md:!text-3xl !mb-1">Credit Ledger</Title>
+        <Text type="secondary" className="text-xs md:text-sm">Manage your loan payments and view payment schedule</Text>
       </div>
 
       {/* Loan Summary Card */}
@@ -442,13 +442,36 @@ const CreditLedgerPage: React.FC = () => {
 
       {/* Payment Schedule Table */}
       <Card title="Payment Schedule" loading={loading}>
-        <Table
-          columns={columns}
-          dataSource={loan.payment_schedule}
-          rowKey="id"
-          pagination={false}
-          scroll={{ x: 600 }}
-        />
+        <div className="hidden md:block">
+          <Table
+            columns={columns}
+            dataSource={loan.payment_schedule}
+            rowKey="id"
+            pagination={false}
+            scroll={{ x: 600 }}
+          />
+        </div>
+        <div className="md:hidden divide-y divide-[#f1f5f9]">
+          {loan.payment_schedule.map((item) => (
+            <div key={item.id} className="py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-[#0f172a]">Payment #{item.payment_number}</div>
+                <div className="text-[11px] text-[#64748b]">
+                  {new Date(item.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs font-bold text-[#722ed1]">{item.amount.toLocaleString()} RWF</div>
+                <Tag
+                  color={item.status === 'paid' ? 'success' : item.status === 'overdue' ? 'error' : 'default'}
+                  style={{ margin: '2px 0 0', fontSize: 10 }}
+                >
+                  {item.status.toUpperCase()}
+                </Tag>
+              </div>
+            </div>
+          ))}
+        </div>
       </Card>
 
       {/* Payment Modal */}

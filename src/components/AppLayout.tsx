@@ -35,7 +35,38 @@ import {
 } from '@ant-design/icons';
 import { BrandedName } from './BrandedName';
 import { useAuth } from '../contexts/AuthContext';
+import { useCart } from '../contexts/CartContext';
 import { UserRole } from '../types/auth';
+
+const ConsumerMobileCartButton: React.FC = () => {
+  const { itemCount } = useCart();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleCartClick = () => {
+    if (location.pathname.startsWith('/consumer/shop')) {
+      window.dispatchEvent(new CustomEvent('big-open-shop-cart'));
+    } else {
+      navigate('/consumer/shop?openCart=1');
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCartClick}
+      aria-label="Shopping cart"
+      className="relative w-[38px] h-[38px] rounded-full bg-[#ecfdf5] border border-[#a7f3d0] flex items-center justify-center shrink-0"
+    >
+      <ShoppingCartOutlined style={{ fontSize: 19, color: '#059669' }} />
+      {itemCount > 0 && (
+        <span className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[10px] font-extrabold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center border-[1.5px] border-white leading-none">
+          {itemCount}
+        </span>
+      )}
+    </button>
+  );
+};
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -197,192 +228,361 @@ export const AppLayout: React.FC = () => {
 
   // Mobile Layout
   if (isMobile) {
+    const isConsumerMobile = user.role === 'consumer';
+    const userDisplayName = user.name || user.email?.split('@')[0] || 'Consumer';
+    const userInitial = userDisplayName.charAt(0).toUpperCase();
+    const isMoreActive = ['discover-retailers', 'gas', 'rewards', 'profile'].includes(activeKey);
+    const consumerActiveTabIdx =
+      activeKey === 'shop'
+        ? 0
+        : activeKey === 'orders'
+          ? 1
+          : activeKey === 'gas-meter-recharge'
+            ? 2
+            : activeKey === 'wallet'
+              ? 3
+              : 4;
+
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col w-full max-w-full overflow-x-hidden">
+      <div className={`min-h-screen ${isConsumerMobile ? 'bg-[#f8fafc]' : 'bg-gray-50'} flex flex-col w-full max-w-full overflow-x-hidden`}>
         {/* Mobile Header */}
-        <header
-          className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center justify-between gap-2 px-3 shadow-sm max-w-full overflow-hidden"
-          style={{ background: themeColor.gradient }}
-        >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+        {isConsumerMobile ? (
+          <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-white border-b border-[#f1f5f9] shadow-[0_1px_3px_rgba(0,0,0,0.05)] flex items-center justify-between px-3.5 max-w-full">
             <button
+              type="button"
               onClick={() => setDrawerVisible(true)}
-              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-white/20 text-white"
+              aria-label="Open menu"
+              className="w-[38px] h-[38px] shrink-0 flex items-center justify-center rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a]"
             >
-              <MenuOutlined style={{ fontSize: 18 }} />
+              <MenuOutlined style={{ fontSize: 19 }} />
             </button>
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <div className="w-10 h-10 shrink-0 bg-white rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
-                <img src="/logo-big.png" alt="BIG Logo" style={{ height: 42, width: 'auto', objectFit: 'contain' }} />
+
+            <div className="flex-1 flex flex-col items-center justify-center px-2 min-w-0">
+              <div className="h-[26px] flex items-center justify-center overflow-hidden">
+                <img src="/logo-big.png" alt="BIG" className="h-[34px] w-auto object-contain" />
               </div>
-              <div className="min-w-0 flex-1">
-                <BrandedName size="sm" isWhite className="block truncate w-full" />
+              <span className="text-[8.5px] font-black tracking-[1px] text-[#047857] leading-none mt-0.5 uppercase truncate max-w-full">
+                BIG INNOVATION GROUP LTD
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <ConsumerMobileCartButton />
+              <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+                <button type="button" aria-label="User profile" className="relative p-0.5 shrink-0 bg-transparent border-0">
+                  <div className="w-9 h-9 rounded-full bg-[#059669] border-2 border-[#d1fae5] flex items-center justify-center text-white text-[15px] font-extrabold leading-none">
+                    {userInitial}
+                  </div>
+                  <span className="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#22c55e] border-2 border-white" />
+                </button>
+              </Dropdown>
+            </div>
+          </header>
+        ) : (
+          <header
+            className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center justify-between gap-2 px-3 shadow-sm max-w-full overflow-hidden"
+            style={{ background: themeColor.gradient }}
+          >
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <button
+                onClick={() => setDrawerVisible(true)}
+                className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-white/20 text-white"
+              >
+                <MenuOutlined style={{ fontSize: 18 }} />
+              </button>
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="w-10 h-10 shrink-0 bg-white rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
+                  <img src="/logo-big.png" alt="BIG Logo" style={{ height: 42, width: 'auto', objectFit: 'contain' }} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <BrandedName size="sm" isWhite className="block truncate w-full" />
+                </div>
               </div>
             </div>
-          </div>
 
-          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
-            <button className="shrink-0 flex items-center gap-1.5 bg-white/20 rounded-full px-2 py-1 pr-2.5">
-              <Avatar
-                style={{ backgroundColor: 'white', color: themeColor.primary }}
-                icon={<UserOutlined />}
-                size={26}
-              />
-              <span className="text-white text-xs font-medium max-w-[72px] truncate">
-                {user.name || user.email?.split('@')[0]}
-              </span>
-            </button>
-          </Dropdown>
-        </header>
+            <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+              <button className="shrink-0 flex items-center gap-1.5 bg-white/20 rounded-full px-2 py-1 pr-2.5">
+                <Avatar
+                  style={{ backgroundColor: 'white', color: themeColor.primary }}
+                  icon={<UserOutlined />}
+                  size={26}
+                />
+                <span className="text-white text-xs font-medium max-w-[72px] truncate">
+                  {user.name || user.email?.split('@')[0]}
+                </span>
+              </button>
+            </Dropdown>
+          </header>
+        )}
 
         {/* Mobile Drawer Menu */}
         <Drawer
           title={
-            <div className="flex items-center gap-3">
-              <div
-                className="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden"
-                style={{ background: 'white', border: '1px solid #f0f0f0' }}
-              >
-                <img src="/logo-big.png" alt="B" style={{ height: 60, objectFit: 'contain' }} />
+            isConsumerMobile ? (
+              <div className="flex items-center justify-between w-full">
+                <div className="flex flex-col items-center">
+                  <div className="h-[32px] flex items-center justify-center overflow-hidden">
+                    <img src="/logo-big.png" alt="BIG" className="h-[40px] w-auto object-contain" />
+                  </div>
+                  <span className="text-[9px] font-black tracking-[1px] text-[#047857] uppercase leading-none mt-0.5">
+                    BIG INNOVATION GROUP LTD
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerVisible(false)}
+                  aria-label="Close menu"
+                  className="p-1.5 text-[#64748b] hover:text-[#0f172a] rounded-lg bg-transparent border-0"
+                >
+                  <CloseOutlined style={{ fontSize: 18 }} />
+                </button>
               </div>
-              <div>
-                <BrandedName size="lg" color={themeColor.primary} />
-                <div className="text-[10px] text-gray-400 uppercase tracking-widest mt-1.5 font-medium">{user.role} Portal</div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden"
+                  style={{ background: 'white', border: '1px solid #f0f0f0' }}
+                >
+                  <img src="/logo-big.png" alt="B" style={{ height: 60, objectFit: 'contain' }} />
+                </div>
+                <div>
+                  <BrandedName size="lg" color={themeColor.primary} />
+                  <div className="text-[10px] text-gray-400 uppercase tracking-widest mt-1.5 font-medium">{user.role} Portal</div>
+                </div>
               </div>
-            </div>
+            )
           }
           placement="left"
+          width={isConsumerMobile ? 300 : 280}
+          closable={!isConsumerMobile}
           onClose={() => setDrawerVisible(false)}
           open={drawerVisible}
           closeIcon={<CloseOutlined />}
           styles={{
-            body: { padding: 0, width: 280 },
-            header: { borderBottom: '1px solid #f0f0f0' }
+            wrapper: isConsumerMobile ? { maxWidth: '82vw' } : undefined,
+            body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
+            header: {
+              borderBottom: '1px solid #f1f5f9',
+              padding: isConsumerMobile ? '14px 16px' : undefined,
+            },
           }}
         >
-          <div className="py-2">
-
-
-            {/* Menu Items */}
-            {currentMenuItems.map((item) => {
-              const isActive = activeKey === item.key;
-              return (
-                <div
-                  key={item.key}
-                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-all ${isActive
-                    ? 'border-r-4'
-                    : 'hover:bg-gray-50'
-                    }`}
-                  style={{
-                    backgroundColor: isActive ? themeColor.light : undefined,
-                    borderColor: isActive ? themeColor.primary : undefined,
-                  }}
-                  onClick={() => handleMenuClick(item.path)}
-                >
-                  <span style={{ fontSize: 20, color: isActive ? themeColor.primary : '#6b7280' }}>
-                    {item.icon}
-                  </span>
-                  <span
-                    className="font-medium"
-                    style={{ color: isActive ? themeColor.primary : '#374151' }}
-                  >
-                    {item.label}
-                  </span>
+          <div className="flex flex-col flex-1 justify-between py-2 overflow-y-auto">
+            <div>
+              {isConsumerMobile && (
+                <div className="mx-3 mt-1 mb-2.5 p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#059669] text-white font-extrabold text-base flex items-center justify-center shrink-0">
+                    {userInitial}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] font-bold text-[#0f172a] truncate">{userDisplayName}</div>
+                    <div className="text-xs font-semibold text-[#059669] capitalize">{user.role}</div>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-[#22c55e] shrink-0" />
                 </div>
-              );
-            })}
+              )}
 
-            <div className="h-px bg-gray-100 my-2" />
-
-            {/* Logout */}
-            <div
-              className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-red-50 transition-colors"
-              onClick={handleLogout}
-            >
-              <LogoutOutlined style={{ fontSize: 20, color: '#ef4444' }} />
-              <span className="text-red-500 font-medium">Logout</span>
+              {/* Menu Items */}
+              <div className={isConsumerMobile ? 'px-3 space-y-0.5' : ''}>
+                {currentMenuItems.map((item) => {
+                  const isActive = activeKey === item.key;
+                  if (isConsumerMobile) {
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => handleMenuClick(item.path)}
+                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border-0 text-left transition-colors ${
+                          isActive ? 'bg-[#e6f4ea]' : 'bg-transparent hover:bg-[#f8fafc]'
+                        }`}
+                      >
+                        <span
+                          className="w-7 flex items-center justify-center shrink-0"
+                          style={{ fontSize: 18, color: isActive ? '#059669' : '#64748b' }}
+                        >
+                          {item.icon}
+                        </span>
+                        <span
+                          className={`text-sm flex-1 truncate ${
+                            isActive ? 'font-bold text-[#065f46]' : 'font-medium text-[#475569]'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <div
+                      key={item.key}
+                      className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-all ${isActive
+                        ? 'border-r-4'
+                        : 'hover:bg-gray-50'
+                        }`}
+                      style={{
+                        backgroundColor: isActive ? themeColor.light : undefined,
+                        borderColor: isActive ? themeColor.primary : undefined,
+                      }}
+                      onClick={() => handleMenuClick(item.path)}
+                    >
+                      <span style={{ fontSize: 20, color: isActive ? themeColor.primary : '#6b7280' }}>
+                        {item.icon}
+                      </span>
+                      <span
+                        className="font-medium"
+                        style={{ color: isActive ? themeColor.primary : '#374151' }}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="px-4 pt-3 pb-2 flex items-center gap-3 text-xs text-gray-400">
-              <a href="/privacy-policy" className="hover:text-gray-600">Privacy Policy</a>
-              <span>•</span>
-              <a href="/terms-of-service" className="hover:text-gray-600">Terms of Service</a>
-            </div>
+            {isConsumerMobile ? (
+              <div className="mt-3 pt-3 px-4 pb-2 border-t border-[#f1f5f9]">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] bg-[#fef2f2] border border-[#fecaca] text-left mb-2.5"
+                >
+                  <span className="w-7 h-7 rounded-full bg-[#fee2e2] flex items-center justify-center shrink-0">
+                    <LogoutOutlined style={{ fontSize: 15, color: '#dc2626' }} />
+                  </span>
+                  <span className="text-sm font-bold text-[#dc2626]">Log Out</span>
+                </button>
+                <div className="flex items-center justify-center gap-2.5 text-[11px] text-[#94a3b8]">
+                  <a href="/privacy-policy" className="hover:text-gray-600">Privacy Policy</a>
+                  <span>•</span>
+                  <a href="/terms-of-service" className="hover:text-gray-600">Terms of Service</a>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="h-px bg-gray-100 my-2" />
+
+                {/* Logout */}
+                <div
+                  className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-red-50 transition-colors"
+                  onClick={handleLogout}
+                >
+                  <LogoutOutlined style={{ fontSize: 20, color: '#ef4444' }} />
+                  <span className="text-red-500 font-medium">Logout</span>
+                </div>
+
+                <div className="px-4 pt-3 pb-2 flex items-center gap-3 text-xs text-gray-400">
+                  <a href="/privacy-policy" className="hover:text-gray-600">Privacy Policy</a>
+                  <span>•</span>
+                  <a href="/terms-of-service" className="hover:text-gray-600">Terms of Service</a>
+                </div>
+              </div>
+            )}
           </div>
         </Drawer>
 
         {/* Main Content */}
-        <main className="flex-1 mt-14 mb-16 overflow-y-auto overflow-x-hidden w-full">
-          <div className="p-4">
+        <main className={`flex-1 mt-14 ${isConsumerMobile ? 'mb-[60px]' : 'mb-16'} overflow-y-auto overflow-x-hidden w-full`}>
+          <div className={isConsumerMobile ? 'p-3' : 'p-4'}>
             <Outlet />
           </div>
         </main>
 
         {/* Mobile Bottom Navigation */}
-        <nav
-          className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <div className="flex items-center justify-around h-16">
-            {bottomNavItems.map((item) => {
-              const isActive = activeKey === item.key;
-              return (
-                <button
-                  key={item.key}
-                  onClick={() => handleMenuClick(item.path)}
-                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-opacity ${isActive ? 'opacity-100' : 'opacity-65 hover:opacity-100'
-                    }`}
-                >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-0.5 transition-all ${isActive ? 'shadow-lg' : ''
+        {isConsumerMobile ? (
+          <nav
+            className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[#e2e8f0] shadow-[0_-2px_6px_rgba(0,0,0,0.05)]"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          >
+            <div className="relative grid grid-cols-5 h-[60px]">
+              <div
+                className="pointer-events-none absolute top-0 left-0 w-1/5 flex justify-center transition-transform duration-200"
+                style={{ transform: `translateX(${consumerActiveTabIdx * 100}%)` }}
+              >
+                <div className="w-7 h-[3px] rounded-b bg-[#059669]" />
+              </div>
+
+              {bottomNavItems.map((item) => {
+                const isActive = activeKey === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => handleMenuClick(item.path)}
+                    className="flex flex-col items-center justify-center h-full pt-1 bg-transparent border-0"
+                  >
+                    <span style={{ fontSize: 20, color: isActive ? '#059669' : '#94a3b8', lineHeight: 1 }}>
+                      {item.icon}
+                    </span>
+                    <span
+                      className={`text-[11px] mt-1 leading-none ${
+                        isActive ? 'text-[#059669] font-extrabold' : 'text-[#94a3b8] font-semibold'
                       }`}
-                    style={{
-                      background: isActive ? themeColor.gradient : 'transparent',
-                      color: isActive ? 'white' : '#6b7280',
-                      fontSize: 20,
-                    }}
-                  >
-                    {item.icon}
-                  </div>
-                  <span
-                    className={`text-[10px] font-medium transition-colors ${isActive ? '' : 'text-gray-500'
-                      }`}
-                    style={{ color: isActive ? themeColor.primary : undefined }}
-                  >
-                    {item.mobileLabel || item.label}
-                  </span>
-                </button>
-              );
-            })}
-            {user.role === 'consumer' && (() => {
-              const isMoreActive = ['discover-retailers', 'gas', 'rewards', 'profile'].includes(activeKey);
-              return (
-                <button
-                  key="more"
-                  onClick={() => setDrawerVisible(true)}
-                  className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-opacity ${isMoreActive ? 'opacity-100' : 'opacity-65 hover:opacity-100'}`}
+                    >
+                      {item.mobileLabel || item.label}
+                    </span>
+                  </button>
+                );
+              })}
+
+              <button
+                key="more"
+                type="button"
+                onClick={() => setDrawerVisible(true)}
+                className="flex flex-col items-center justify-center h-full pt-1 bg-transparent border-0"
+              >
+                <span style={{ fontSize: 20, color: isMoreActive ? '#059669' : '#94a3b8', lineHeight: 1 }}>
+                  <AppstoreOutlined />
+                </span>
+                <span
+                  className={`text-[11px] mt-1 leading-none ${
+                    isMoreActive ? 'text-[#059669] font-extrabold' : 'text-[#94a3b8] font-semibold'
+                  }`}
                 >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-0.5 transition-all ${isMoreActive ? 'shadow-lg' : ''}`}
-                    style={{
-                      background: isMoreActive ? themeColor.gradient : 'transparent',
-                      color: isMoreActive ? 'white' : '#6b7280',
-                      fontSize: 20,
-                    }}
+                  More
+                </span>
+              </button>
+            </div>
+          </nav>
+        ) : (
+          <nav
+            className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          >
+            <div className="flex items-center justify-around h-16">
+              {bottomNavItems.map((item) => {
+                const isActive = activeKey === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    onClick={() => handleMenuClick(item.path)}
+                    className={`flex flex-col items-center justify-center flex-1 h-full py-1 px-1 transition-opacity ${isActive ? 'opacity-100' : 'opacity-65 hover:opacity-100'
+                      }`}
                   >
-                    <AppstoreOutlined />
-                  </div>
-                  <span
-                    className={`text-[10px] font-medium transition-colors ${isMoreActive ? '' : 'text-gray-500'}`}
-                    style={{ color: isMoreActive ? themeColor.primary : undefined }}
-                  >
-                    More
-                  </span>
-                </button>
-              );
-            })()}
-          </div>
-        </nav>
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center mb-0.5 transition-all ${isActive ? 'shadow-lg' : ''
+                        }`}
+                      style={{
+                        background: isActive ? themeColor.gradient : 'transparent',
+                        color: isActive ? 'white' : '#6b7280',
+                        fontSize: 20,
+                      }}
+                    >
+                      {item.icon}
+                    </div>
+                    <span
+                      className={`text-[10px] font-medium transition-colors ${isActive ? '' : 'text-gray-500'
+                        }`}
+                      style={{ color: isActive ? themeColor.primary : undefined }}
+                    >
+                      {item.mobileLabel || item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </div>
     );
   }

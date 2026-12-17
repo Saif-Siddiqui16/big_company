@@ -1157,17 +1157,16 @@ export const HomePage: React.FC = () => {
                       }
                     }
                     return (
-                    <div
-                      key={partner.id}
-                      className="bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 p-6 hover:border-purple-400/40 transition-all flex flex-col justify-between"
-                    >
-                      <div>
+                      <div
+                        key={partner.id}
+                        className="bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden hover:border-purple-400/40 transition-all flex flex-col"
+                      >
                         {(partner.logo || partner.image) && (
-                          <div className="w-36 aspect-square mx-auto rounded-xl mb-5 bg-white/5 p-4 flex items-center justify-center overflow-hidden">
+                          <div className="w-full h-36 bg-white px-6 py-4 flex items-center justify-center overflow-hidden">
                             <img
                               src={partner.logo || partner.image}
                               alt={partner.logoAlt || partner.name || partner.title}
-                              className="w-full h-full object-contain"
+                              className="max-h-full max-w-full object-contain"
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
                                 const parent = e.currentTarget.parentElement;
@@ -1176,28 +1175,31 @@ export const HomePage: React.FC = () => {
                             />
                           </div>
                         )}
-                        <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-purple-500/20 border border-purple-400/30 text-purple-200">
-                          {partner.category || 'Partner'}
-                        </span>
-                        <h3 className="text-xl font-bold text-white mt-3 mb-2">{partner.name || partner.title}</h3>
-                        <p className="text-gray-300/80 text-sm leading-relaxed">
-                          {partner.description}
-                        </p>
+                        <div className="p-6 flex-1 flex flex-col justify-between">
+                          <div>
+                            <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-purple-500/20 border border-purple-400/30 text-purple-200">
+                              {partner.category || 'Partner'}
+                            </span>
+                            <h3 className="text-xl font-bold text-white mt-3 mb-2">{partner.name || partner.title}</h3>
+                            <p className="text-gray-300/80 text-sm leading-relaxed">
+                              {partner.description}
+                            </p>
+                          </div>
+                          {websiteHref && (
+                            <a
+                              href={websiteHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-full border border-purple-400/40 bg-white/5 hover:bg-purple-500/20 hover:border-purple-300 text-purple-200 hover:text-white text-sm font-semibold py-2.5 px-4 transition-all"
+                            >
+                              <span>Visit Website</span>
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                              </svg>
+                            </a>
+                          )}
+                        </div>
                       </div>
-                      {websiteHref && (
-                        <a
-                          href={websiteHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-full border border-purple-400/40 bg-white/5 hover:bg-purple-500/20 hover:border-purple-300 text-purple-200 hover:text-white text-sm font-semibold py-2.5 px-4 transition-all"
-                        >
-                          <span>Visit Website</span>
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
-                        </a>
-                      )}
-                    </div>
                     );
                   })}
                 </div>

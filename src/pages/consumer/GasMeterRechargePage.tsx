@@ -74,6 +74,8 @@ const GasMeterRechargePage: React.FC = () => {
 
     // State
     const [currentStep, setCurrentStep] = useState(0);
+    const [mobileTab, setMobileTab] = useState<'recharge' | 'history'>('recharge');
+    const watchedMeterNumber = Form.useWatch('meterNumber', form);
     const [processing, setProcessing] = useState(false);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [result, setResult] = useState<RechargeResult | null>(null);
@@ -469,9 +471,17 @@ const GasMeterRechargePage: React.FC = () => {
     // RENDER
     // =============================================================
     return (
-        <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 8px' }}>
-            {/* ── HERO HEADER ─────────────────────────────────────── */}
+        <div className="gas-recharge-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 8px' }}>
+            <style>{`
+              @media (max-width: 767px) {
+                .gas-recharge-wrap { padding: 0 !important; }
+                .gas-form-card .ant-card-body { padding: 14px !important; }
+                .gas-steps-desktop { display: none !important; }
+              }
+            `}</style>
+            {/* ── DESKTOP HERO HEADER (unchanged) ───────────────── */}
             <div
+                className="hidden md:block"
                 style={{
                     background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
                     borderRadius: 16,
@@ -532,10 +542,68 @@ const GasMeterRechargePage: React.FC = () => {
                 </Row>
             </div>
 
+            {/* ── MOBILE HERO BANNER (matching mobile app) ─────── */}
+            <div
+                className="md:hidden rounded-[14px] px-3.5 py-3 mb-3 flex items-center justify-between gap-2.5 text-white relative overflow-hidden"
+                style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%)' }}
+            >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div
+                        className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-lg"
+                        style={{ background: 'linear-gradient(135deg, #ff6b35, #f7931e)' }}
+                    >
+                        🔥
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <div className="text-[14px] font-extrabold leading-tight text-white">
+                            Piped Gas Meter Recharge
+                        </div>
+                        <div className="text-[10.5px] text-white/70 leading-snug mt-0.5 line-clamp-2">
+                            Recharge LoRa / NB-IoT & GPRS Piped Gas Meters instantly
+                        </div>
+                    </div>
+                </div>
+                <div className="shrink-0 bg-white/10 border border-white/15 rounded-[10px] px-2.5 py-1.5 text-right">
+                    <div className="text-[9.5px] text-white/65 leading-none">Wallet Balance</div>
+                    <div className="text-[12.5px] font-extrabold text-white mt-0.5 leading-none whitespace-nowrap">
+                        {walletBalance.toLocaleString()} <span className="text-[10px] font-semibold opacity-80">RWF</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* ── MOBILE SEGMENT TABS (matching mobile app) ────── */}
+            <div className="md:hidden flex items-center bg-[#e2e8f0] p-1 rounded-xl mb-3.5">
+                <button
+                    type="button"
+                    onClick={() => setMobileTab('recharge')}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-[9px] border-0 text-xs font-bold focus:outline-none transition-all ${
+                        mobileTab === 'recharge'
+                            ? 'bg-white text-[#ea580c] shadow-sm'
+                            : 'bg-transparent text-[#64748b]'
+                    }`}
+                >
+                    <ThunderboltOutlined style={{ fontSize: 14 }} />
+                    <span>Recharge Meter</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setMobileTab('history')}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-[9px] border-0 text-xs font-bold focus:outline-none transition-all ${
+                        mobileTab === 'history'
+                            ? 'bg-white text-[#ea580c] shadow-sm'
+                            : 'bg-transparent text-[#64748b]'
+                    }`}
+                >
+                    <HistoryOutlined style={{ fontSize: 14 }} />
+                    <span>Recent Recharges ({history.length})</span>
+                </button>
+            </div>
+
             <Row gutter={[20, 20]}>
                 {/* ── LEFT PANEL: FORM ──────────────────────────────── */}
-                <Col xs={24} lg={14}>
+                <Col xs={24} lg={14} className={mobileTab === 'history' ? 'hidden md:block' : ''}>
                     <Card
+                        className="gas-form-card"
                         style={{
                             borderRadius: 16,
                             border: '1px solid #f0f0f0',
@@ -543,8 +611,9 @@ const GasMeterRechargePage: React.FC = () => {
                         }}
                         styles={{ body: { padding: 28 } }}
                     >
-                        {/* Steps Indicator */}
+                        {/* Steps Indicator (Desktop only) */}
                         <Steps
+                            className="gas-steps-desktop"
                             current={currentStep}
                             size="small"
                             style={{ marginBottom: 28 }}
@@ -562,7 +631,9 @@ const GasMeterRechargePage: React.FC = () => {
                                 {registeredMeters.length > 0 && (
                                     <Form.Item label={<Text strong>Select Registered Meter</Text>}>
                                         <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '12px', scrollbarWidth: 'none' }}>
-                                            {registeredMeters.map(meter => (
+                                            {registeredMeters.map((meter) => {
+                                                const isMeterSelected = watchedMeterNumber === meter.meter_number;
+                                                return (
                                                 <div
                                                     key={meter.id}
                                                     onClick={() => {
@@ -572,45 +643,72 @@ const GasMeterRechargePage: React.FC = () => {
                                                         message.success(`Selected meter ${meter.meter_number}`);
                                                     }}
                                                     style={{
-                                                        minWidth: '160px',
+                                                        minWidth: '148px',
                                                         padding: '12px',
                                                         borderRadius: '12px',
-                                                        background: '#f8f9fb',
-                                                        border: '1px solid #e8e8e8',
+                                                        background: isMeterSelected ? '#fff7ed' : '#f8f9fb',
+                                                        border: isMeterSelected ? '1.5px solid #ea580c' : '1px solid #e8e8e8',
                                                         cursor: 'pointer',
                                                         transition: 'all 0.2s',
                                                         textAlign: 'center'
                                                     }}
-                                                    onMouseMove={(e) => {
-                                                        e.currentTarget.style.borderColor = '#ff6b35';
-                                                        e.currentTarget.style.background = '#fff';
-                                                    }}
-                                                    onMouseLeave={(e) => {
-                                                        e.currentTarget.style.borderColor = '#e8e8e8';
-                                                        e.currentTarget.style.background = '#f8f9fb';
-                                                    }}
                                                 >
                                                     <div style={{ fontSize: '18px', marginBottom: '4px' }}>🔥</div>
-                                                    <Text strong style={{ fontSize: '13px', display: 'block' }}>{meter.alias_name || 'My Meter'}</Text>
+                                                    <Text strong style={{ fontSize: '13px', display: 'block', color: isMeterSelected ? '#c2410c' : undefined }}>{meter.alias_name || 'My Meter'}</Text>
                                                     <Text type="secondary" style={{ fontSize: '12px' }}>{meter.meter_number}</Text>
                                                 </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
                                         <Text type="secondary" style={{ fontSize: '11px' }}>Click a card to auto-fill the meter number below.</Text>
                                     </Form.Item>
                                 )}
 
-                                {/* Meter Type Dropdown */}
+                                {/* Meter Type (Desktop: Select dropdown | Mobile: 2-column selector cards matching app) */}
                                 <Form.Item label={<Text strong>Meter Type</Text>}>
-                                    <Select
-                                        size="large"
-                                        value={meterType}
-                                        onChange={(val) => setMeterType(val as any)}
-                                        style={{ borderRadius: 8 }}
-                                    >
-                                        <Option value="LORA_NB">Zamuka Gas Meter</Option>
-                                        <Option value="GPRS">Tekana Gas Meter</Option>
-                                    </Select>
+                                    <div className="hidden md:block">
+                                        <Select
+                                            size="large"
+                                            value={meterType}
+                                            onChange={(val) => setMeterType(val as any)}
+                                            style={{ borderRadius: 8 }}
+                                        >
+                                            <Option value="LORA_NB">Zamuka Gas Meter</Option>
+                                            <Option value="GPRS">Tekana Gas Meter</Option>
+                                        </Select>
+                                    </div>
+                                    <div className="md:hidden grid grid-cols-2 gap-2.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => setMeterType('LORA_NB')}
+                                            className={`p-2.5 rounded-[10px] border text-left focus:outline-none transition-all ${
+                                                meterType === 'LORA_NB'
+                                                    ? 'border-[#ea580c] bg-[#fff7ed]'
+                                                    : 'border-[#e2e8f0] bg-[#f8fafc]'
+                                            }`}
+                                        >
+                                            <div className={`text-xs font-extrabold leading-tight flex items-center gap-1 ${meterType === 'LORA_NB' ? 'text-[#ea580c]' : 'text-[#1e293b]'}`}>
+                                                <ThunderboltOutlined style={{ fontSize: 13 }} />
+                                                <span>Zamuka Gas Meter</span>
+                                            </div>
+                                            <div className="text-[10px] text-[#64748b] mt-0.5">LoRa / NB-IoT Keypad</div>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMeterType('GPRS')}
+                                            className={`p-2.5 rounded-[10px] border text-left focus:outline-none transition-all ${
+                                                meterType === 'GPRS'
+                                                    ? 'border-[#ea580c] bg-[#fff7ed]'
+                                                    : 'border-[#e2e8f0] bg-[#f8fafc]'
+                                            }`}
+                                        >
+                                            <div className={`text-xs font-extrabold leading-tight flex items-center gap-1 ${meterType === 'GPRS' ? 'text-[#ea580c]' : 'text-[#1e293b]'}`}>
+                                                <MobileOutlined style={{ fontSize: 13 }} />
+                                                <span>Tekana Gas Meter</span>
+                                            </div>
+                                            <div className="text-[10px] text-[#64748b] mt-0.5">GPRS Remote Piped</div>
+                                        </button>
+                                    </div>
                                 </Form.Item>
 
                                 {/* Meter Number / IMEI Input (Always Rendered or dynamic label) */}
@@ -744,33 +842,108 @@ const GasMeterRechargePage: React.FC = () => {
 
                                 {/* Payment Method */}
                                 <Form.Item label={<Text strong>Payment Method</Text>}>
-                                    <Radio.Group
-                                        value={paymentMethod}
-                                        onChange={(e) => setPaymentMethod(e.target.value)}
-                                    >
-                                        <Space direction="vertical" style={{ width: '100%' }}>
-                                            <Radio value="wallet">
-                                                <Space>
-                                                    <WalletOutlined style={{ color: '#1890ff' }} />
-                                                    <span>Wallet Balance</span>
-                                                    <Tag color="blue">{walletBalance.toLocaleString()} RWF</Tag>
-                                                </Space>
-                                            </Radio>
-                                            <Radio value="credit_wallet">
-                                                <Space>
-                                                    <WalletOutlined style={{ color: '#eb2f96' }} />
-                                                    <span>Credit Balance</span>
-                                                    <Tag color="magenta">{creditBalance.toLocaleString()} RWF</Tag>
-                                                </Space>
-                                            </Radio>
-                                            <Radio value="mobile_money">
-                                                <Space>
-                                                    <MobileOutlined style={{ color: '#52c41a' }} />
-                                                    <span>Mobile Money</span>
-                                                </Space>
-                                            </Radio>
-                                        </Space>
-                                    </Radio.Group>
+                                    <div className="hidden md:block">
+                                        <Radio.Group
+                                            value={paymentMethod}
+                                            onChange={(e) => setPaymentMethod(e.target.value)}
+                                        >
+                                            <Space direction="vertical" style={{ width: '100%' }}>
+                                                <Radio value="wallet">
+                                                    <Space>
+                                                        <WalletOutlined style={{ color: '#1890ff' }} />
+                                                        <span>Wallet Balance</span>
+                                                        <Tag color="blue">{walletBalance.toLocaleString()} RWF</Tag>
+                                                    </Space>
+                                                </Radio>
+                                                <Radio value="credit_wallet">
+                                                    <Space>
+                                                        <WalletOutlined style={{ color: '#eb2f96' }} />
+                                                        <span>Credit Balance</span>
+                                                        <Tag color="magenta">{creditBalance.toLocaleString()} RWF</Tag>
+                                                    </Space>
+                                                </Radio>
+                                                <Radio value="mobile_money">
+                                                    <Space>
+                                                        <MobileOutlined style={{ color: '#52c41a' }} />
+                                                        <span>Mobile Money</span>
+                                                    </Space>
+                                                </Radio>
+                                            </Space>
+                                        </Radio.Group>
+                                    </div>
+                                    <div className="md:hidden space-y-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setPaymentMethod('wallet')}
+                                            className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-left focus:outline-none ${
+                                                paymentMethod === 'wallet'
+                                                    ? 'border-[#ea580c] bg-[#fff7ed]'
+                                                    : 'border-[#e2e8f0] bg-white'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <WalletOutlined style={{ fontSize: 18, color: paymentMethod === 'wallet' ? '#1d4ed8' : '#64748b' }} />
+                                                <span className="text-xs font-bold text-[#0f172a]">Wallet Balance</span>
+                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
+                                                    {walletBalance.toLocaleString()} RWF
+                                                </span>
+                                            </div>
+                                            <span
+                                                className={`w-4 h-4 rounded-full border-[1.5px] shrink-0 ${
+                                                    paymentMethod === 'wallet'
+                                                        ? 'border-[#ea580c] bg-[#ea580c]'
+                                                        : 'border-[#cbd5e1] bg-transparent'
+                                                }`}
+                                            />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setPaymentMethod('credit_wallet')}
+                                            className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-left focus:outline-none ${
+                                                paymentMethod === 'credit_wallet'
+                                                    ? 'border-[#ea580c] bg-[#fff7ed]'
+                                                    : 'border-[#e2e8f0] bg-white'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <CreditCardOutlined style={{ fontSize: 18, color: paymentMethod === 'credit_wallet' ? '#be185d' : '#64748b' }} />
+                                                <span className="text-xs font-bold text-[#0f172a]">Credit Balance</span>
+                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#fdf2f8] border border-[#fbcfe8] text-[#be185d]">
+                                                    {creditBalance.toLocaleString()} RWF
+                                                </span>
+                                            </div>
+                                            <span
+                                                className={`w-4 h-4 rounded-full border-[1.5px] shrink-0 ${
+                                                    paymentMethod === 'credit_wallet'
+                                                        ? 'border-[#ea580c] bg-[#ea580c]'
+                                                        : 'border-[#cbd5e1] bg-transparent'
+                                                }`}
+                                            />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setPaymentMethod('mobile_money')}
+                                            className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-left focus:outline-none ${
+                                                paymentMethod === 'mobile_money'
+                                                    ? 'border-[#ea580c] bg-[#fff7ed]'
+                                                    : 'border-[#e2e8f0] bg-white'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <MobileOutlined style={{ fontSize: 18, color: paymentMethod === 'mobile_money' ? '#15803d' : '#64748b' }} />
+                                                <span className="text-xs font-bold text-[#0f172a]">Mobile Money</span>
+                                            </div>
+                                            <span
+                                                className={`w-4 h-4 rounded-full border-[1.5px] shrink-0 ${
+                                                    paymentMethod === 'mobile_money'
+                                                        ? 'border-[#ea580c] bg-[#ea580c]'
+                                                        : 'border-[#cbd5e1] bg-transparent'
+                                                }`}
+                                            />
+                                        </button>
+                                    </div>
                                 </Form.Item>
 
                                 {/* Mobile Network Selection */}
@@ -780,15 +953,41 @@ const GasMeterRechargePage: React.FC = () => {
                                         required
                                         style={{ marginTop: 0 }}
                                     >
-                                        <Radio.Group 
-                                            value={mobileNetwork} 
-                                            onChange={(e) => setMobileNetwork(e.target.value)}
-                                        >
-                                            <Space direction="vertical">
-                                                <Radio value="mtn">MTN Mobile Money</Radio>
-                                                <Radio value="airtel">Airtel Money</Radio>
-                                            </Space>
-                                        </Radio.Group>
+                                        <div className="hidden md:block">
+                                            <Radio.Group
+                                                value={mobileNetwork}
+                                                onChange={(e) => setMobileNetwork(e.target.value)}
+                                            >
+                                                <Space direction="vertical">
+                                                    <Radio value="mtn">MTN Mobile Money</Radio>
+                                                    <Radio value="airtel">Airtel Money</Radio>
+                                                </Space>
+                                            </Radio.Group>
+                                        </div>
+                                        <div className="md:hidden grid grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setMobileNetwork('mtn')}
+                                                className={`py-2 px-2 rounded-md border text-[11px] font-semibold text-center focus:outline-none ${
+                                                    mobileNetwork === 'mtn'
+                                                        ? 'border-[#ea580c] bg-[#fff7ed] text-[#ea580c] font-extrabold'
+                                                        : 'border-[#e2e8f0] bg-[#f8fafc] text-[#475569]'
+                                                }`}
+                                            >
+                                                MTN Mobile Money
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setMobileNetwork('airtel')}
+                                                className={`py-2 px-2 rounded-md border text-[11px] font-semibold text-center focus:outline-none ${
+                                                    mobileNetwork === 'airtel'
+                                                        ? 'border-[#ea580c] bg-[#fff7ed] text-[#ea580c] font-extrabold'
+                                                        : 'border-[#e2e8f0] bg-[#f8fafc] text-[#475569]'
+                                                }`}
+                                            >
+                                                Airtel Money
+                                            </button>
+                                        </div>
                                     </Form.Item>
                                 )}
 
@@ -1056,12 +1255,35 @@ const GasMeterRechargePage: React.FC = () => {
                             </div>
                         )}
                     </Card>
+
+                    {/* Mobile How It Works Card (shown under Recharge tab matching app) */}
+                    {currentStep === 0 && (
+                        <div className="md:hidden mt-4 bg-white rounded-2xl p-4 border border-[#e2e8f0] space-y-3">
+                            <div className="flex items-center gap-1.5 text-[14px] font-extrabold text-[#0f172a]">
+                                <InfoCircleOutlined style={{ color: '#0f172a', fontSize: 16 }} />
+                                <span>How It Works</span>
+                            </div>
+                            <div className="border-b border-[#f1f5f9] pb-2.5">
+                                <div className="text-xs font-bold text-[#0f172a]">⚡ Token-Based Prepaid</div>
+                                <div className="text-[11px] text-[#64748b] mt-1 leading-relaxed">
+                                    The system generates a 20-digit STS token after payment. Enter the token into your meter keypad to load gas credit.
+                                </div>
+                            </div>
+                            <div>
+                                <div className="text-xs font-bold text-[#0f172a]">🔧 Piping Gas Meter</div>
+                                <div className="text-[11px] text-[#64748b] mt-1 leading-relaxed">
+                                    The system credits your piping meter directly via the Stronpower network. No token is required — credit appears on your meter automatically.
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </Col>
 
                 {/* ── RIGHT PANEL: INFO + HISTORY ────────────────────── */}
-                <Col xs={24} lg={10}>
-                    {/* Meter Type Info Card */}
+                <Col xs={24} lg={10} className={mobileTab === 'recharge' ? 'hidden md:block' : ''}>
+                    {/* Meter Type Info Card (Desktop) */}
                     <Card
+                        className="hidden md:block"
                         title={
                             <Space>
                                 <InfoCircleOutlined style={{ color: '#1890ff' }} />
@@ -1088,7 +1310,8 @@ const GasMeterRechargePage: React.FC = () => {
                         </div>
                     </Card>
 
-                    {/* Recent History */}
+                    {/* Recent History Desktop */}
+                    <div className="hidden md:block">
                     <Card
                         title={
                             <Space>
@@ -1109,132 +1332,146 @@ const GasMeterRechargePage: React.FC = () => {
                                 <Spin />
                             </div>
                         ) : (
-                            <>
-                                {/* Desktop Table (unchanged) */}
-                                <div className="hidden md:block">
-                                    <Table
-                                        columns={historyColumns}
-                                        dataSource={history}
-                                        rowKey="id"
-                                        size="small"
-                                        pagination={{ pageSize: 5, showSizeChanger: false }}
-                                        scroll={{ x: 400 }}
-                                        locale={{ emptyText: 'No recharges yet' }}
-                                    />
-                                </div>
-
-                                {/* Mobile Card List (matching mobile app readability) */}
-                                <div className="md:hidden p-3 space-y-3">
-                                    {history.length === 0 ? (
-                                        <div className="text-center py-8 text-gray-400 text-sm">No recharges yet</div>
-                                    ) : (
-                                        (() => {
-                                            const pageSize = 5;
-                                            const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
-                                            const safePage = Math.min(mobileHistoryPage, totalPages);
-                                            const pageItems = history.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-                                            return (
-                                                <>
-                                                    {pageItems.map((rec) => {
-                                                        const st = String(rec.status || '').toUpperCase();
-                                                        const statusColor =
-                                                            st === 'SUCCESS'
-                                                                ? 'green'
-                                                                : st === 'FAILED'
-                                                                  ? 'red'
-                                                                  : 'orange';
-
-                                                        return (
-                                                            <div
-                                                                key={rec.id}
-                                                                className="rounded-xl border border-gray-200 bg-white p-3 space-y-2 shadow-sm"
-                                                            >
-                                                                <div className="flex items-start justify-between gap-2">
-                                                                    <div>
-                                                                        <div className="text-xs text-gray-500">
-                                                                            {new Date(rec.created_at).toLocaleString('en-US', {
-                                                                                month: 'short',
-                                                                                day: 'numeric',
-                                                                                year: 'numeric',
-                                                                                hour: 'numeric',
-                                                                                minute: '2-digit',
-                                                                            })}
-                                                                        </div>
-                                                                        <div className="font-mono text-sm font-semibold text-gray-900 mt-0.5">
-                                                                            {rec.meter_number}
-                                                                        </div>
-                                                                        <Tag
-                                                                            color={rec.meter_type === 'TOKEN' ? 'gold' : 'cyan'}
-                                                                            style={{ marginTop: 4, fontSize: 10 }}
-                                                                        >
-                                                                            {rec.meter_type === 'TOKEN' ? '⚡ Token' : '🔧 Piping'}
-                                                                        </Tag>
-                                                                    </div>
-
-                                                                    <div className="text-right shrink-0">
-                                                                        <div className="text-sm font-bold text-orange-600">
-                                                                            {Number(rec.amount).toLocaleString()} RWF
-                                                                        </div>
-                                                                        <div className="mt-1">
-                                                                            <Tag color={statusColor} style={{ margin: 0, fontSize: 10, fontWeight: 700 }}>
-                                                                                {st === 'PENDING_PAYMENT' ? 'PENDING' : st}
-                                                                            </Tag>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                                                    <span className="text-xs text-gray-500">Token</span>
-                                                                    {rec.token_value ? (
-                                                                        <Button
-                                                                            size="small"
-                                                                            icon={<CopyOutlined />}
-                                                                            onClick={() => copyToClipboard(rec.token_value!)}
-                                                                        >
-                                                                            {rec.token_value.slice(0, 10)}...
-                                                                        </Button>
-                                                                    ) : st === 'FAILED' ? (
-                                                                        <Tag color="red" style={{ margin: 0 }}>Failed</Tag>
-                                                                    ) : (
-                                                                        <Tag color="orange" style={{ margin: 0 }}>Awaiting Token</Tag>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    })}
-
-                                                    {totalPages > 1 && (
-                                                        <div className="flex items-center justify-between pt-2">
-                                                            <span className="text-xs text-gray-500">
-                                                                Page {safePage} of {totalPages}
-                                                            </span>
-                                                            <Space size="small">
-                                                                <Button
-                                                                    size="small"
-                                                                    disabled={safePage <= 1}
-                                                                    onClick={() => setMobileHistoryPage((p) => Math.max(1, p - 1))}
-                                                                >
-                                                                    Prev
-                                                                </Button>
-                                                                <Button
-                                                                    size="small"
-                                                                    disabled={safePage >= totalPages}
-                                                                    onClick={() => setMobileHistoryPage((p) => Math.min(totalPages, p + 1))}
-                                                                >
-                                                                    Next
-                                                                </Button>
-                                                            </Space>
-                                                        </div>
-                                                    )}
-                                                </>
-                                            );
-                                        })()
-                                    )}
-                                </div>
-                            </>
+                            <Table
+                                columns={historyColumns}
+                                dataSource={history}
+                                rowKey="id"
+                                size="small"
+                                pagination={{ pageSize: 5, showSizeChanger: false }}
+                                scroll={{ x: 400 }}
+                                locale={{ emptyText: 'No recharges yet' }}
+                            />
                         )}
                     </Card>
+                    </div>
+
+                    {/* Recent Recharges Mobile Card List (matching 6_GasMeterRechargeScreen) */}
+                    <div className="md:hidden bg-white rounded-2xl p-4 border border-[#e2e8f0]">
+                        <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2.5 mb-2.5">
+                            <div className="flex items-center gap-1.5 text-[14px] font-extrabold text-[#0f172a]">
+                                <HistoryOutlined style={{ fontSize: 16 }} />
+                                <span>Recent Recharges ({history.length})</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={loadHistory}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#ea580c] text-[11px] font-bold focus:outline-none"
+                            >
+                                <ReloadOutlined spin={historyLoading} style={{ fontSize: 12 }} />
+                                <span>Refresh</span>
+                            </button>
+                        </div>
+
+                        {historyLoading ? (
+                            <div className="text-center py-8">
+                                <Spin />
+                            </div>
+                        ) : history.length === 0 ? (
+                            <div className="py-8 text-center text-[#94a3b8] text-xs">
+                                No recharge transactions yet.
+                            </div>
+                        ) : (
+                            (() => {
+                                const pageSize = 5;
+                                const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
+                                const safePage = Math.min(mobileHistoryPage, totalPages);
+                                const pageItems = history.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+                                return (
+                                    <>
+                                        <div className="divide-y divide-[#f1f5f9]">
+                                            {pageItems.map((rec) => {
+                                                const st = String(rec.status || '').toUpperCase();
+                                                const isFailed = st === 'FAILED' || st === 'CANCELLED';
+                                                const isPending = st === 'PENDING' || st === 'PENDING_PAYMENT';
+                                                const badgeBg = isFailed
+                                                    ? 'bg-[#fef2f2] text-[#dc2626]'
+                                                    : isPending
+                                                      ? 'bg-[#fff7ed] text-[#d97706]'
+                                                      : 'bg-[#f0fdf4] text-[#16a34a]';
+
+                                                return (
+                                                    <div key={rec.id} className="py-2.5 flex items-center gap-2">
+                                                        <div className="flex-[1.2] min-w-0">
+                                                            <div className="text-[10px] text-[#64748b]">
+                                                                {new Date(rec.created_at).toLocaleDateString('en-US', {
+                                                                    month: 'short',
+                                                                    day: 'numeric',
+                                                                    year: 'numeric',
+                                                                    hour: '2-digit',
+                                                                    minute: '2-digit',
+                                                                })}
+                                                            </div>
+                                                            <div className="text-[11px] font-bold text-[#0f172a] mt-0.5 truncate">
+                                                                {rec.meter_number}
+                                                            </div>
+                                                            <span
+                                                                className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                                                    rec.meter_type === 'TOKEN'
+                                                                        ? 'bg-[#eff6ff] text-[#2563eb]'
+                                                                        : 'bg-[#f0fdf4] text-[#16a34a]'
+                                                                }`}
+                                                            >
+                                                                {rec.meter_type === 'TOKEN' ? '⚡ Token' : '🔧 Piping'}
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="flex-1 flex flex-col items-center text-center min-w-0">
+                                                            <div className="text-xs font-extrabold text-[#ea580c] whitespace-nowrap">
+                                                                {Number(rec.amount).toLocaleString()} RWF
+                                                            </div>
+                                                            {rec.token_value && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => copyToken(rec.token_value!)}
+                                                                    className="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#fff7ed] border border-[#fed7aa] text-[#ea580c] text-[9px] font-bold focus:outline-none"
+                                                                >
+                                                                    <span>{rec.token_value.slice(0, 8)}...</span>
+                                                                    <CopyOutlined style={{ fontSize: 10 }} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="flex-[0.9] flex justify-end shrink-0">
+                                                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold whitespace-nowrap ${badgeBg}`}>
+                                                                {st === 'PENDING_PAYMENT' ? 'PENDING' : st}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {totalPages > 1 && (
+                                            <div className="flex items-center justify-between pt-3 mt-1 border-t border-[#f1f5f9]">
+                                                <span className="text-[11px] text-[#64748b]">
+                                                    Page {safePage} of {totalPages}
+                                                </span>
+                                                <div className="flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        disabled={safePage <= 1}
+                                                        onClick={() => setMobileHistoryPage((p) => Math.max(1, p - 1))}
+                                                        className="px-2.5 py-1 rounded-md border border-[#e2e8f0] bg-white text-[11px] font-semibold text-[#334155] disabled:opacity-40 focus:outline-none"
+                                                    >
+                                                        Prev
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={safePage >= totalPages}
+                                                        onClick={() => setMobileHistoryPage((p) => Math.min(totalPages, p + 1))}
+                                                        className="px-2.5 py-1 rounded-md border border-[#e2e8f0] bg-white text-[11px] font-semibold text-[#334155] disabled:opacity-40 focus:outline-none"
+                                                    >
+                                                        Next
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                );
+                            })()
+                        )}
+                    </div>
                 </Col>
             </Row>
         </div>

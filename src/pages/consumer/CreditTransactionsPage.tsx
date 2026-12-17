@@ -210,10 +210,10 @@ const CreditTransactionsPage: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 24 }}>
-        <Title level={2}>Credit Transactions</Title>
-        <Text type="secondary">View your complete credit history including loans, payments, and purchases</Text>
+    <div className="p-0 md:p-6">
+      <div className="mb-3 md:mb-6">
+        <Title level={2} className="!text-xl md:!text-3xl !mb-1">Credit Transactions</Title>
+        <Text type="secondary" className="text-xs md:text-sm">View your complete credit history including loans, payments, and purchases</Text>
       </div>
 
       <Card>

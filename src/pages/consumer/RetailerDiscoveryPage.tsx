@@ -333,8 +333,8 @@ const RetailerDiscoveryPage: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <Title level={3}>
+    <div className="p-0 md:p-6">
+      <Title level={3} className="!text-lg md:!text-2xl !mb-3">
         <LinkOutlined /> Discover Retailers
       </Title>
 
@@ -365,44 +365,77 @@ const RetailerDiscoveryPage: React.FC = () => {
         <Card
           title={<><LinkOutlined /> My Linked Retailers</>}
           style={{ marginBottom: 24, border: '1px solid #52c41a' }}
+          styles={{ body: { padding: undefined } }}
         >
-          <Table
-            size="small"
-            dataSource={linkedRetailers}
-            rowKey="id"
-            pagination={false}
-            columns={[
-              {
-                title: 'Retailer',
-                key: 'retailer',
-                render: (_, record) => (
-                  <Space>
-                    <ShopOutlined />
-                    <Text strong>{record.shopName}</Text>
-                  </Space>
-                )
-              },
-              {
-                title: 'Location',
-                dataIndex: 'address',
-                key: 'address',
-              },
-              {
-                title: 'Action',
-                key: 'action',
-                align: 'right',
-                render: (_, record) => (
-                  <Button
-                    type="primary"
-                    icon={<ShoppingCartOutlined />}
-                    onClick={() => navigate(`/consumer/shop?retailerId=${record.id}`)}
-                  >
-                    Shop Now
-                  </Button>
-                )
-              }
-            ]}
-          />
+          <div className="hidden md:block">
+            <Table
+              size="small"
+              dataSource={linkedRetailers}
+              rowKey="id"
+              pagination={false}
+              columns={[
+                {
+                  title: 'Retailer',
+                  key: 'retailer',
+                  render: (_, record) => (
+                    <Space>
+                      <ShopOutlined />
+                      <Text strong>{record.shopName}</Text>
+                    </Space>
+                  )
+                },
+                {
+                  title: 'Location',
+                  dataIndex: 'address',
+                  key: 'address',
+                },
+                {
+                  title: 'Action',
+                  key: 'action',
+                  align: 'right',
+                  render: (_, record) => (
+                    <Button
+                      type="primary"
+                      icon={<ShoppingCartOutlined />}
+                      onClick={() => navigate(`/consumer/shop?retailerId=${record.id}`)}
+                    >
+                      Shop Now
+                    </Button>
+                  )
+                }
+              ]}
+            />
+          </div>
+          <div className="md:hidden">
+            <div className="grid grid-cols-12 gap-2 px-2 py-1.5 bg-[#fafafa] border-b border-[#f0f0f0] text-[11px] font-semibold text-[#64748b]">
+              <div className="col-span-4">Retailer</div>
+              <div className="col-span-5">Location</div>
+              <div className="col-span-3 text-right">Action</div>
+            </div>
+            <div className="divide-y divide-[#f1f5f9]">
+              {linkedRetailers.map((record) => (
+                <div key={record.id} className="grid grid-cols-12 gap-2 items-center px-2 py-2.5">
+                  <div className="col-span-4 flex items-center gap-1.5 min-w-0">
+                    <ShopOutlined style={{ color: '#64748b', fontSize: 13 }} />
+                    <span className="text-xs font-semibold text-[#0f172a] line-clamp-2">{record.shopName}</span>
+                  </div>
+                  <div className="col-span-5 text-[11px] text-[#64748b] line-clamp-2">
+                    {record.address || '-'}
+                  </div>
+                  <div className="col-span-3 text-right">
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<ShoppingCartOutlined />}
+                      onClick={() => navigate(`/consumer/shop?retailerId=${record.id}`)}
+                    >
+                      Shop Now
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </Card>
       )}
 
@@ -429,11 +462,12 @@ const RetailerDiscoveryPage: React.FC = () => {
 
       <Card>
         <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Title level={5}>Find Store by Location</Title>
-            <Space>
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <Title level={5} style={{ margin: 0 }}>Find Store by Location</Title>
+            <Space size={4}>
               <Button
                 type="link"
+                size="small"
                 icon={<SearchOutlined />}
                 onClick={() => {
                   fetchRetailers();
@@ -446,6 +480,7 @@ const RetailerDiscoveryPage: React.FC = () => {
               </Button>
               <Button
                 type="link"
+                size="small"
                 onClick={() => {
                   setProvince(undefined);
                   setDistrict(undefined);
@@ -457,10 +492,10 @@ const RetailerDiscoveryPage: React.FC = () => {
               </Button>
             </Space>
           </div>
-          <Space wrap>
+          <div className="flex flex-col md:flex-row md:flex-wrap gap-2 w-full">
             <Select
               placeholder="Select Province"
-              style={{ width: 200 }}
+              className="w-full md:w-[200px]"
               onChange={(value) => {
                 setProvince(value);
                 setDistrict(undefined); // Reset dependent fields
@@ -478,7 +513,7 @@ const RetailerDiscoveryPage: React.FC = () => {
 
             <Select
               placeholder="Select District"
-              style={{ width: 200 }}
+              className="w-full md:w-[200px]"
               disabled={!province}
               onChange={(value) => {
                 setDistrict(value);
@@ -498,7 +533,7 @@ const RetailerDiscoveryPage: React.FC = () => {
 
             <Select
               placeholder="Select Sector"
-              style={{ width: 200 }}
+              className="w-full md:w-[200px]"
               disabled={!district}
               onChange={(value) => {
                 setSector(value);
@@ -515,24 +550,28 @@ const RetailerDiscoveryPage: React.FC = () => {
               ))}
             </Select>
 
-            <Button
-              type="primary"
-              icon={<SearchOutlined />}
-              onClick={fetchRetailers}
-            >
-              Find Stores
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={fetchRetailers}
+              >
+                Find Stores
+              </Button>
 
-            <Button onClick={() => {
-              setProvince(undefined);
-              setDistrict(undefined);
-              setSector(undefined);
-              setRetailers([]);
-              fetchRetailers();
-            }}>
-              Clear
-            </Button>
-          </Space>
+              <Button
+                onClick={() => {
+                  setProvince(undefined);
+                  setDistrict(undefined);
+                  setSector(undefined);
+                  setRetailers([]);
+                  fetchRetailers();
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
         </Space>
 
         {loading ? (
@@ -543,12 +582,124 @@ const RetailerDiscoveryPage: React.FC = () => {
           <Empty description="No retailers found" />
         ) : (
           retailers.length > 0 && (
-            <Table
-              columns={columns}
-              dataSource={retailers}
-              rowKey="id"
-              pagination={{ pageSize: 10 }}
-            />
+            <>
+              <div className="hidden md:block">
+                <Table
+                  columns={columns}
+                  dataSource={retailers}
+                  rowKey="id"
+                  pagination={{ pageSize: 10 }}
+                />
+              </div>
+              <div className="md:hidden space-y-3">
+                {retailers.map((record) => {
+                  const isApproved = record.requestStatus === 'approved' || record.isLinked;
+                  const isPending = record.requestStatus === 'pending';
+                  const isRejected = record.requestStatus === 'rejected';
+                  const productCount = Number(record.productCount ?? 0);
+                  return (
+                    <div key={record.id} className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 pr-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <ShopOutlined style={{ color: '#0f172a', fontSize: 14 }} />
+                            <span className="text-[14px] font-bold text-[#0f172a]">{record.shopName}</span>
+                            {record.isVerified && (
+                              <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 14 }} />
+                            )}
+                          </div>
+                          <div className="flex items-start gap-1.5 text-xs text-[#64748b] mt-1">
+                            <EnvironmentOutlined style={{ fontSize: 12, marginTop: 2 }} />
+                            <span>{record.address || 'No address'}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-xs text-[#64748b] mt-0.5">
+                            <PhoneOutlined style={{ fontSize: 12 }} />
+                            <span>{record.phone || 'N/A'}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-end shrink-0 gap-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#64748b]">Products</span>
+                            <span
+                              className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold text-white inline-flex items-center justify-center"
+                              style={{ backgroundColor: productCount > 0 ? '#52c41a' : '#d9d9d9' }}
+                            >
+                              {productCount}
+                            </span>
+                          </div>
+                          <div>{getStatusTag(record)}</div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-[#e2e8f0]">
+                        <Button
+                          icon={<ShoppingCartOutlined />}
+                          size="small"
+                          type={isApproved ? 'primary' : 'default'}
+                          onClick={() => navigate(`/consumer/shop?retailerId=${record.id}`)}
+                        >
+                          {isApproved ? 'Shop Now' : 'View Products'}
+                        </Button>
+                        {isApproved && (
+                          <Tag color="green" icon={<CheckCircleOutlined />} style={{ margin: 0 }}>
+                            Approved - Can Buy
+                          </Tag>
+                        )}
+                        {isPending && (
+                          <>
+                            <Tag color="orange" icon={<ClockCircleOutlined />} style={{ margin: 0 }}>
+                              Waiting for Approval
+                            </Tag>
+                            <Button
+                              danger
+                              size="small"
+                              onClick={() => {
+                                const req = myRequests.find(r => r.retailerId === record.id && r.status === 'pending');
+                                if (req) handleCancelRequest(req.id);
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </>
+                        )}
+                        {isRejected && (
+                          <>
+                            <Tag color="red" icon={<CloseCircleOutlined />} style={{ margin: 0 }}>Rejected</Tag>
+                            <Button
+                              type="primary"
+                              icon={<SendOutlined />}
+                              size="small"
+                              style={{ backgroundColor: '#52c41a', borderColor: '#52c41a' }}
+                              onClick={() => {
+                                setSelectedRetailer(record);
+                                setRequestModalVisible(true);
+                              }}
+                            >
+                              Resend Request
+                            </Button>
+                          </>
+                        )}
+                        {!isApproved && !isPending && !isRejected && (
+                          <Button
+                            type="primary"
+                            icon={<SendOutlined />}
+                            size="small"
+                            style={{ backgroundColor: '#52c41a', borderColor: '#52c41a' }}
+                            onClick={() => {
+                              setSelectedRetailer(record);
+                              setRequestModalVisible(true);
+                            }}
+                          >
+                            Send Link Request
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )
         )}
       </Card>

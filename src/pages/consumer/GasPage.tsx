@@ -39,6 +39,9 @@ import {
   DeleteOutlined,
   EditOutlined,
   CreditCardOutlined,
+  ThunderboltOutlined,
+  LeftOutlined,
+  RightOutlined,
 } from '@ant-design/icons';
 import { consumerApi, nfcApi, gasMeterRechargeApi } from '../../services/apiService';
 
@@ -93,6 +96,7 @@ export const GasPage: React.FC = () => {
   const [usageHistory, setUsageHistory] = useState<GasUsage[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
+  const [mobileActiveTab, setMobileActiveTab] = useState<'meters' | 'recent'>('meters');
   const [balance, setBalance] = useState(0);
   const [nfcCards, setNfcCards] = useState<NFCCard[]>([]);
   const [gasPriceRate, setGasPriceRate] = useState<number>(1500);
@@ -562,9 +566,15 @@ export const GasPage: React.FC = () => {
   }, 0);
 
   return (
-    <div>
-      {/* Header */}
+    <div className="gas-page-wrap">
+      <style>{`
+        @media (max-width: 767px) {
+          .gas-meter-item-card { min-height: auto !important; }
+        }
+      `}</style>
+      {/* Desktop Header (unchanged) */}
       <div
+        className="hidden md:block"
         style={{
           background: 'linear-gradient(135deg, #ff7300 0%, #ff5500 100%)',
           padding: '20px 24px',
@@ -610,6 +620,347 @@ export const GasPage: React.FC = () => {
         </Row>
       </div>
 
+      {/* Mobile Header matching GasTopupScreen */}
+      <div
+        className="md:hidden rounded-2xl p-4 mb-3.5 text-white shadow-sm"
+        style={{ background: 'linear-gradient(135deg, #ff7300 0%, #ff5500 55%, #ea580c 100%)' }}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+            <FireOutlined style={{ fontSize: 24, color: 'white' }} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[20px] font-black leading-tight tracking-[0.2px]">Gas Top-up</div>
+            <div className="text-[12px] text-white/90 mt-0.5">Buy prepaid gas for your meter</div>
+          </div>
+        </div>
+        <div className="mt-3.5 bg-white/15 rounded-xl p-3">
+          <div className="border-b border-white/20 pb-2 mb-2">
+            <div className="text-[10px] uppercase tracking-[0.8px] text-white/85 font-extrabold">TOTAL PURCHASED</div>
+            <div className="text-[15px] font-black text-white mt-0.5">
+              {formatPrice(totalAmount)} | {totalUnits.toFixed(2)} m³
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-white/90">
+            <span>
+              Dashboard: <strong className="font-extrabold text-white">{formatPrice(balance)}</strong>
+            </span>
+            <span>
+              Credit: <strong className="font-extrabold text-white">{formatPrice(creditBalance)}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Tab Switcher matching GasTopupScreen */}
+      <div className="md:hidden flex bg-white border border-slate-200 rounded-xl p-1 gap-1.5 mb-3.5">
+        <button
+          type="button"
+          onClick={() => setMobileActiveTab('meters')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-[9px] text-[13px] font-bold border-0 focus:outline-none transition-colors ${
+            mobileActiveTab === 'meters'
+              ? 'bg-[#ea580c] text-white'
+              : 'bg-transparent text-slate-500'
+          }`}
+        >
+          <FireOutlined style={{ fontSize: 14 }} />
+          <span>My Meters ({meters.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileActiveTab('recent')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-[9px] text-[13px] font-bold border-0 focus:outline-none transition-colors ${
+            mobileActiveTab === 'recent'
+              ? 'bg-[#ea580c] text-white'
+              : 'bg-transparent text-slate-500'
+          }`}
+        >
+          <HistoryOutlined style={{ fontSize: 14 }} />
+          <span>Recent Top-ups ({history.length})</span>
+        </button>
+      </div>
+
+      {/* Mobile Tab Content matching GasTopupScreen */}
+      <div className="md:hidden pb-4">
+        {mobileActiveTab === 'meters' ? (
+          <>
+            <div className="flex items-center gap-1.5 mb-3">
+              <FireOutlined style={{ fontSize: 18, color: '#ea580c' }} />
+              <span className="text-[17px] font-extrabold text-slate-900">My Gas Meters</span>
+              <span className="bg-[#22c55e] text-white text-[11px] font-black px-2 py-0.5 rounded-full ml-1">
+                {meters.length}
+              </span>
+            </div>
+
+            {meters.length === 0 ? (
+              <div className="bg-white rounded-2xl p-6 text-center border border-slate-200">
+                <div className="w-[68px] h-[68px] rounded-full bg-[#fff7ed] flex items-center justify-center mx-auto mb-3">
+                  <FireOutlined style={{ fontSize: 34, color: '#f97316' }} />
+                </div>
+                <div className="text-[16px] font-extrabold text-slate-900 mb-1.5">No Gas Meters Assigned</div>
+                <div className="text-[12px] text-slate-500 leading-[18px]">
+                  Your registered gas meters will appear here. Please contact customer service or your retailer to link a meter to your account.
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {meters.map((meter) => {
+                  const isPiping = meter.meter_type !== 'TOKEN';
+                  const isLowBalance = meter.current_units < 2;
+                  const isChecking = safetyChecking === meter.id;
+                  return (
+                    <div
+                      key={meter.id}
+                      className="rounded-2xl p-4 text-white"
+                      style={{
+                        background: 'linear-gradient(135deg, #ff7300 0%, #ff5500 55%, #f97316 100%)',
+                        boxShadow: '0 4px 12px rgba(234, 88, 12, 0.22)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-white/85 truncate">{meter.alias}</span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                            isPiping ? 'bg-[#e0f2fe] text-[#0891b2]' : 'bg-[#fef3c7] text-[#d97706]'
+                          }`}
+                        >
+                          {meter.meter_type === 'TOKEN' ? '⚡ Token' : '🔧 Piping'}
+                        </span>
+                      </div>
+
+                      <div className="text-[21px] font-black text-white tracking-[1.2px] my-2 break-all">
+                        {meter.meter_number}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-white/25 pt-2 mb-2.5">
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white/95">
+                            <UserOutlined className="text-white/80 shrink-0" />
+                            <span className="truncate">{meter.owner_name}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white/95">
+                            <PhoneOutlined className="text-white/80 shrink-0" />
+                            <span className="truncate">{meter.phone_number}</span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleSafetyCheck(meter.id)}
+                          disabled={isChecking}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/60 text-white text-[10px] font-extrabold focus:outline-none disabled:opacity-70"
+                          style={{ backgroundColor: 'rgba(255, 255, 255, 0.22)' }}
+                        >
+                          <CheckCircleOutlined style={{ fontSize: 11 }} />
+                          <span>{isChecking ? 'Checking...' : 'Safety Check'}</span>
+                        </button>
+                      </div>
+
+                      <div
+                        className="rounded-[10px] p-2.5 mb-3"
+                        style={{ backgroundColor: 'rgba(0, 0, 0, 0.18)' }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[9px] font-extrabold uppercase tracking-[0.5px] text-white/85">
+                              UNITS PURCHASED
+                            </div>
+                            <div className="text-[16px] font-black text-white mt-0.5">
+                              {meter.current_units.toFixed(2)} m³
+                            </div>
+                          </div>
+                          <div
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg"
+                            style={{ backgroundColor: 'rgba(255, 255, 255, 0.15)' }}
+                          >
+                            <span
+                              className={`w-[7px] h-[7px] rounded-full ${
+                                isLowBalance ? 'bg-[#ef4444]' : 'bg-[#22c55e]'
+                              }`}
+                            />
+                            <span className="text-[11px] font-extrabold text-white">
+                              {isLowBalance ? 'Low Balance' : 'Active'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {isLowBalance && (
+                          <div className="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-white/15 text-[10px] font-semibold text-[#fecdd3]">
+                            <ExclamationCircleOutlined style={{ fontSize: 11 }} />
+                            <span>
+                              Recharge needed within {calculateEstimateDays(meter.current_units)} day(s)
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/consumer/gas-meter-recharge?meterNumber=${meter.meter_number}`)}
+                          className="flex-1 bg-white text-[#ea580c] border-0 rounded-lg py-2.5 flex items-center justify-center gap-1.5 text-[12px] font-extrabold focus:outline-none"
+                        >
+                          <ThunderboltOutlined style={{ fontSize: 13 }} />
+                          <span>Buy Gas</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleViewTopUpHistory(meter)}
+                          className="flex-1 text-white border border-white/45 rounded-lg py-2.5 flex items-center justify-center gap-1.5 text-[12px] font-bold focus:outline-none"
+                          style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }}
+                        >
+                          <HistoryOutlined style={{ fontSize: 13 }} />
+                          <span>Top Up History</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+          <div>
+            <div className="flex items-center gap-1.5 mb-3">
+              <HistoryOutlined style={{ fontSize: 18, color: '#ea580c' }} />
+              <span className="text-[17px] font-extrabold text-slate-900">Recent Top-ups</span>
+              <span className="bg-[#22c55e] text-white text-[11px] font-black px-2 py-0.5 rounded-full ml-1">
+                {history.length}
+              </span>
+            </div>
+
+            {history.length === 0 ? (
+              <div className="bg-white rounded-2xl p-6 text-center border border-slate-200">
+                <div className="w-[68px] h-[68px] rounded-full bg-[#fff7ed] flex items-center justify-center mx-auto mb-3">
+                  <HistoryOutlined style={{ fontSize: 32, color: '#f97316' }} />
+                </div>
+                <div className="text-[16px] font-extrabold text-slate-900 mb-1.5">No Recent Top-ups</div>
+                <div className="text-[12px] text-slate-500 leading-[18px]">
+                  Your gas meter top-up transactions will appear here once you purchase gas.
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const pageSize = 5;
+                const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
+                const safePage = Math.min(mobileTopupPage, totalPages);
+                const pageItems = history.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+                const pageNumbers: number[] = [];
+                let startPage = Math.max(1, safePage - 2);
+                const endPage = Math.min(totalPages, startPage + 4);
+                if (endPage - startPage < 4) {
+                  startPage = Math.max(1, endPage - 4);
+                }
+                for (let p = startPage; p <= endPage; p++) {
+                  pageNumbers.push(p);
+                }
+
+                return (
+                  <>
+                    <div className="space-y-2.5">
+                      {pageItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="rounded-[14px] border border-slate-200 bg-white p-3.5"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[11px] text-slate-500 mb-1">
+                                {new Date(item.created_at).toLocaleString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </div>
+                              <div className="text-[14px] font-bold text-slate-900 truncate">
+                                {item.meter_alias || 'Unknown'}
+                              </div>
+                              <div className="text-[12px] font-mono text-slate-500 mt-0.5">
+                                {item.meter_number}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-[15px] font-extrabold text-[#ea580c]">
+                                {formatPrice(item.amount)}
+                              </div>
+                              <div className="text-[13px] font-bold text-[#16a34a] mt-0.5">
+                                {Number(item.units_purchased || 0).toFixed(2)} m³
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-200">
+                            <span className="px-2.5 py-1 rounded-md border border-[#bfdbfe] bg-[#eff6ff] text-[#2563eb] text-[11px] font-bold">
+                              {item.payment_method || 'Wallet'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => copyToken(item.token)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-[#f8fafc] text-slate-900 text-[12px] font-semibold focus:outline-none"
+                            >
+                              <CopyOutlined style={{ fontSize: 12 }} />
+                              <span>Copy</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="mt-3 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-semibold text-slate-500">
+                          {history.length} top-ups
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={safePage <= 1}
+                            onClick={() => setMobileTopupPage((p) => Math.max(1, p - 1))}
+                            className="w-[30px] h-[30px] rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center disabled:opacity-40 focus:outline-none"
+                          >
+                            <LeftOutlined style={{ fontSize: 11 }} />
+                          </button>
+                          {pageNumbers.map((pageNum) => {
+                            const isActive = pageNum === safePage;
+                            return (
+                              <button
+                                key={pageNum}
+                                type="button"
+                                onClick={() => setMobileTopupPage(pageNum)}
+                                className={`min-w-[30px] h-[30px] px-1.5 rounded-lg border text-[12px] font-bold flex items-center justify-center focus:outline-none ${
+                                  isActive
+                                    ? 'bg-[#ea580c] border-[#ea580c] text-white'
+                                    : 'bg-white border-slate-200 text-slate-700'
+                                }`}
+                              >
+                                {pageNum}
+                              </button>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setMobileTopupPage((p) => Math.min(totalPages, p + 1))}
+                            className="w-[30px] h-[30px] rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center disabled:opacity-40 focus:outline-none"
+                          >
+                            <RightOutlined style={{ fontSize: 11 }} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop My Gas Meters + Recent Top-ups (unchanged) */}
+      <div className="hidden md:block">
       {/* My Gas Meters */}
       <Card
         title={
@@ -627,6 +978,7 @@ export const GasPage: React.FC = () => {
               <Col xs={24} md={12} lg={8} key={meter.id}>
                 <Card
                   size="small"
+                  className="gas-meter-item-card"
                   style={{
                     background: 'linear-gradient(135deg, #ff7300 0%, #ff5500 100%)',
                     color: 'white',
@@ -758,90 +1110,8 @@ export const GasPage: React.FC = () => {
             size="small"
           />
         </div>
-
-        <div className="md:hidden space-y-3">
-          {history.length === 0 ? (
-            <div className="text-center py-6 text-gray-400 text-sm">No top-ups yet</div>
-          ) : (
-            (() => {
-              const pageSize = 5;
-              const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
-              const safePage = Math.min(mobileTopupPage, totalPages);
-              const pageItems = history.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-              return (
-                <>
-                  {pageItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-gray-200 bg-white p-3 space-y-2 shadow-sm"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs text-gray-500">
-                            {new Date(item.created_at).toLocaleString()}
-                          </div>
-                          <div className="font-semibold text-gray-900 text-sm mt-0.5">
-                            {item.meter_alias || 'Unknown'}
-                          </div>
-                          <div className="font-mono text-xs text-gray-500">
-                            {item.meter_number}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-sm font-bold text-orange-600">
-                            {formatPrice(item.amount)}
-                          </div>
-                          <div className="text-xs font-semibold text-green-600">
-                            {item.units_purchased} m³
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                        <Tag color="blue" style={{ margin: 0 }}>
-                          {item.payment_method || 'Wallet'}
-                        </Tag>
-                        <Button
-                          size="small"
-                          icon={<CopyOutlined />}
-                          onClick={() => copyToken(item.token)}
-                        >
-                          Copy
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between pt-2">
-                      <span className="text-xs text-gray-500">
-                        {history.length} top-ups (Page {safePage}/{totalPages})
-                      </span>
-                      <Space size="small">
-                        <Button
-                          size="small"
-                          disabled={safePage <= 1}
-                          onClick={() => setMobileTopupPage((p) => Math.max(1, p - 1))}
-                        >
-                          Prev
-                        </Button>
-                        <Button
-                          size="small"
-                          disabled={safePage >= totalPages}
-                          onClick={() => setMobileTopupPage((p) => Math.min(totalPages, p + 1))}
-                        >
-                          Next
-                        </Button>
-                      </Space>
-                    </div>
-                  )}
-                </>
-              );
-            })()
-          )}
-        </div>
       </Card>
+      </div>
 
       {/* Add Meter Modal Removed */}
 

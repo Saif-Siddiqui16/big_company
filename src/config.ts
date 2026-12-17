@@ -153,9 +153,7 @@ export const DEFAULT_CONFIG = {
 // ========================================
 // FRONTEND URL (for sharing/referral links)
 // ========================================
-export const FRONTEND_URL = IS_PRODUCTION
-  ? "https://unified-frontend-production.up.railway.app"
-  : "http://localhost:3062";
+export const FRONTEND_URL = "https://big.co.rw";
 
 export default {
   API_URL,

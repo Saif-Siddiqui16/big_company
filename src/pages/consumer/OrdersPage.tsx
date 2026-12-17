@@ -39,6 +39,7 @@ import {
   TeamOutlined,
   FileTextOutlined,
   TruckOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
 import { consumerApi } from '../../services/apiService';
 
@@ -145,7 +146,14 @@ export const OrdersPage: React.FC = () => {
   const [cancelling, setCancelling] = useState(false);
   const [filter, setFilter] = useState<OrderFilter>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [isMobileView, setIsMobileView] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const pageSize = 10;
+
+  useEffect(() => {
+    const onResize = () => setIsMobileView(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     fetchOrders();
@@ -481,9 +489,13 @@ export const OrdersPage: React.FC = () => {
   }
 
   return (
-    <div>
-      {/* Header */}
+    <div className="pb-4 md:pb-0">
+      <style>{`
+        .mobile-order-details-modal .ant-modal-content { border-radius: 16px !important; padding: 16px !important; }
+      `}</style>
+      {/* Desktop Header (unchanged) */}
       <div
+        className="hidden md:block"
         style={{
           background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
           padding: '20px 24px',
@@ -511,6 +523,25 @@ export const OrdersPage: React.FC = () => {
             </Button>
           </Col>
         </Row>
+      </div>
+
+      {/* Mobile Header matching app reference */}
+      <div
+        className="md:hidden rounded-xl px-4 py-3.5 mb-2 flex items-center justify-between text-white shadow-sm"
+        style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+      >
+        <div>
+          <div className="text-[18px] font-extrabold leading-tight">My Orders</div>
+          <div className="text-[11px] text-white/85 mt-0.5">Track and manage your orders</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => fetchOrders()}
+          className="bg-white border-0 focus:outline-none text-[#0f172a] text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 shadow-sm shrink-0"
+        >
+          <ReloadOutlined style={{ fontSize: 12 }} />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {/* Filter Tabs */}
@@ -559,111 +590,233 @@ export const OrdersPage: React.FC = () => {
               key={`${order.id}-${index}`}
               hoverable
               onClick={() => handleViewDetails(order)}
+              className="rounded-2xl md:rounded-lg"
+              styles={{ body: { padding: undefined } }}
             >
-              <Row gutter={[16, 12]} align="middle">
-                <Col xs={24} md={6}>
-                  <Space direction="vertical" size={4}>
-                    <Text type="secondary">Order</Text>
-                    <Text strong style={{ fontSize: 16 }}>{order.order_number}</Text>
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {formatDate(order.created_at)}
-                    </Text>
-                  </Space>
-                </Col>
-
-                <Col xs={24} md={6}>
-                  <Space direction="vertical" size={4}>
-                    <Space>
-                      <ShopOutlined style={{ color: '#722ed1' }} />
-                      <Text strong>{order.retailer?.name || 'Unknown Retailer'}</Text>
-                    </Space>
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {order.items?.length || 0} item(s)
-                    </Text>
-                  </Space>
-                </Col>
-
-                <Col xs={24} md={6}>
-                  <Space direction="vertical" size={4}>
-                    <Space>
-                      <Tag color={statusColors[order.status] || 'default'} style={{ marginRight: 0 }}>
-                        {statusLabels[order.status] || order.status?.toUpperCase() || 'Unknown'}
-                      </Tag>
-                      {getPaymentMethodBadge(order.payment_method)}
-                    </Space>
-                    {order.status === 'shipped' && order.estimated_delivery && (
+              {/* Desktop Card Layout (unchanged) */}
+              <div className="hidden md:block">
+                <Row gutter={[16, 12]} align="middle">
+                  <Col xs={24} md={6}>
+                    <Space direction="vertical" size={4}>
+                      <Text type="secondary">Order</Text>
+                      <Text strong style={{ fontSize: 16 }}>{order.order_number}</Text>
                       <Text type="secondary" style={{ fontSize: 12 }}>
-                        Est. delivery: {formatDate(order.estimated_delivery)}
+                        {formatDate(order.created_at)}
                       </Text>
-                    )}
-                  </Space>
-                </Col>
+                    </Space>
+                  </Col>
 
-                <Col xs={24} md={6}>
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 md:border-t-0 md:pt-0 md:flex-col md:items-end md:gap-1">
-                    <Text strong style={{ fontSize: 18, color: '#52c41a' }}>
-                      {formatPrice(order.total)}
-                    </Text>
-                    <Space>
-                      <Button
-                        type="link"
-                        icon={<EyeOutlined />}
-                        size="small"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleViewDetails(order);
-                        }}
-                      >
-                        View
-                      </Button>
-                      {canCancelOrder(order) && (
+                  <Col xs={24} md={6}>
+                    <Space direction="vertical" size={4}>
+                      <Space>
+                        <ShopOutlined style={{ color: '#722ed1' }} />
+                        <Text strong>{order.retailer?.name || 'Unknown Retailer'}</Text>
+                      </Space>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {order.items?.length || 0} item(s)
+                      </Text>
+                    </Space>
+                  </Col>
+
+                  <Col xs={24} md={6}>
+                    <Space direction="vertical" size={4}>
+                      <Space>
+                        <Tag color={statusColors[order.status] || 'default'} style={{ marginRight: 0 }}>
+                          {statusLabels[order.status] || order.status?.toUpperCase() || 'Unknown'}
+                        </Tag>
+                        {getPaymentMethodBadge(order.payment_method)}
+                      </Space>
+                      {order.status === 'shipped' && order.estimated_delivery && (
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          Est. delivery: {formatDate(order.estimated_delivery)}
+                        </Text>
+                      )}
+                    </Space>
+                  </Col>
+
+                  <Col xs={24} md={6}>
+                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 md:border-t-0 md:pt-0 md:flex-col md:items-end md:gap-1">
+                      <Text strong style={{ fontSize: 18, color: '#52c41a' }}>
+                        {formatPrice(order.total)}
+                      </Text>
+                      <Space>
                         <Button
                           type="link"
-                          danger
-                          icon={<CloseCircleOutlined />}
+                          icon={<EyeOutlined />}
                           size="small"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleCancelOrder(order);
+                            handleViewDetails(order);
                           }}
                         >
-                          Cancel
+                          View
                         </Button>
-                      )}
-                    </Space>
+                        {canCancelOrder(order) && (
+                          <Button
+                            type="link"
+                            danger
+                            icon={<CloseCircleOutlined />}
+                            size="small"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCancelOrder(order);
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                      </Space>
+                    </div>
+                  </Col>
+                </Row>
+
+                {/* Cancellation/Rejection/Failure reason */}
+                {(order.status === 'cancelled' || order.status === 'rejected' || order.status === 'failed') && (order.cancellation_reason || order.rejection_reason) && (
+                  <>
+                    <Divider style={{ margin: '16px 0' }} />
+                    <Alert
+                      type="error"
+                      title={order.status === 'failed' ? 'Payment Failed' : `Cancelled ${order.rejection_reason ? 'by Retailer' : 'by You'}`}
+                      description={order.rejection_reason || order.cancellation_reason}
+                      showIcon
+                    />
+                  </>
+                )}
+
+                {/* Progress for active orders */}
+                {order.status !== 'cancelled' && order.status !== 'failed' && order.status !== 'delivered' && (
+                  <>
+                    <Divider style={{ margin: '16px 0' }} />
+                    <Steps
+                      current={getStatusStep(order.status)}
+                      size="small"
+                      items={[
+                        { title: 'Pending', icon: <ClockCircleOutlined /> },
+                        { title: 'Proceed', icon: <CheckCircleOutlined /> },
+                        { title: 'Shipped', icon: <CarOutlined /> },
+                        { title: 'Delivered', icon: <CheckCircleOutlined /> },
+                      ]}
+                    />
+                  </>
+                )}
+              </div>
+
+              {/* Mobile Card Layout matching app reference */}
+              <div className="md:hidden -m-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-[#94a3b8]">ORDER</div>
+                    <div className="text-[15px] font-extrabold text-[#0f172a] leading-snug">{order.order_number}</div>
+                    <div className="text-[11px] text-[#64748b] mt-0.5">{formatDate(order.created_at)}</div>
                   </div>
-                </Col>
-              </Row>
+                  <div className="text-right shrink-0">
+                    <div className="text-[15px] font-extrabold text-[#0f172a]">{formatPrice(order.total)}</div>
+                    <div className="mt-1">
+                      <Tag
+                        color={statusColors[order.status] || 'default'}
+                        style={{ margin: 0, fontSize: 10, fontWeight: 700, borderRadius: 6 }}
+                      >
+                        {statusLabels[order.status] || order.status?.toUpperCase() || 'UNKNOWN'}
+                      </Tag>
+                    </div>
+                  </div>
+                </div>
 
-              {/* Cancellation/Rejection/Failure reason */}
-              {(order.status === 'cancelled' || order.status === 'rejected' || order.status === 'failed') && (order.cancellation_reason || order.rejection_reason) && (
-                <>
-                  <Divider style={{ margin: '16px 0' }} />
-                  <Alert
-                    type="error"
-                    title={order.status === 'failed' ? 'Payment Failed' : `Cancelled ${order.rejection_reason ? 'by Retailer' : 'by You'}`}
-                    description={order.rejection_reason || order.cancellation_reason}
-                    showIcon
-                  />
-                </>
-              )}
+                <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#f1f5f9]">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <ShopOutlined style={{ color: '#722ed1', fontSize: 13 }} />
+                      <span className="text-xs font-bold text-[#0f172a] truncate">
+                        {order.retailer?.name || 'Unknown Retailer'}
+                      </span>
+                      <span className="text-[11px] text-[#64748b] shrink-0">• {order.items?.length || 0} item(s)</span>
+                    </div>
+                    {order.payment_method && (
+                      <div className="mt-1">
+                        <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded bg-[#eff6ff] text-[#2563eb] border border-[#dbeafe]">
+                          {order.payment_method === 'card_credit'
+                            ? 'Paid on Credit (Card)'
+                            : order.payment_method === 'food_loan'
+                              ? 'Paid on Credit (Loan)'
+                              : order.payment_method}
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-              {/* Progress for active orders */}
-              {order.status !== 'cancelled' && order.status !== 'failed' && order.status !== 'delivered' && (
-                <>
-                  <Divider style={{ margin: '16px 0' }} />
-                  <Steps
-                    current={getStatusStep(order.status)}
-                    size="small"
-                    items={[
-                      { title: 'Pending', icon: <ClockCircleOutlined /> },
-                      { title: 'Proceed', icon: <CheckCircleOutlined /> },
-                      { title: 'Shipped', icon: <CarOutlined /> },
-                      { title: 'Delivered', icon: <CheckCircleOutlined /> },
-                    ]}
-                  />
-                </>
-              )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewDetails(order);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border-0 focus:outline-none bg-[#eff6ff] text-[#2563eb] text-xs font-semibold"
+                    >
+                      <EyeOutlined style={{ fontSize: 12 }} />
+                      <span>View</span>
+                    </button>
+                    {canCancelOrder(order) && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCancelOrder(order);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border-0 focus:outline-none bg-[#fef2f2] text-[#dc2626] text-xs font-semibold"
+                      >
+                        <CloseCircleOutlined style={{ fontSize: 12 }} />
+                        <span>Cancel</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(order.status === 'cancelled' || order.status === 'rejected') && (order.cancellation_reason || order.rejection_reason) && (
+                  <div className="mt-2.5 p-2 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-xs text-[#dc2626]">
+                    <strong>Cancelled {order.rejection_reason ? 'by Retailer' : 'by You'}:</strong>{' '}
+                    {order.rejection_reason || order.cancellation_reason}
+                  </div>
+                )}
+
+                {order.status !== 'cancelled' && order.status !== 'rejected' && order.status !== 'delivered' && (() => {
+                  const activeIdx = getStatusStep(order.status);
+                  const stepItems = [
+                    { label: 'Pending', icon: <ClockCircleOutlined style={{ fontSize: 10 }} /> },
+                    { label: 'Proceed', icon: <CheckCircleOutlined style={{ fontSize: 10 }} /> },
+                    { label: 'Shipped', icon: <CarOutlined style={{ fontSize: 10 }} /> },
+                    { label: 'Delivered', icon: <CheckCircleOutlined style={{ fontSize: 10 }} /> },
+                  ];
+                  return (
+                    <div className="relative flex items-start justify-between mt-3 pt-2.5 border-t border-[#f1f5f9]">
+                      <div className="absolute top-[20px] left-6 right-6 h-[2px] bg-[#e2e8f0]" />
+                      {stepItems.map((st, idx) => {
+                        const done = idx <= activeIdx;
+                        return (
+                          <div key={st.label} className="relative z-10 flex flex-col items-center flex-1">
+                            <div
+                              className={`w-[22px] h-[22px] rounded-full flex items-center justify-center border ${
+                                done
+                                  ? 'bg-[#10b981] border-[#10b981] text-white'
+                                  : 'bg-white border-[#cbd5e1] text-[#94a3b8]'
+                              }`}
+                            >
+                              {st.icon}
+                            </div>
+                            <span
+                              className={`text-[10px] mt-1 ${
+                                done ? 'font-bold text-[#059669]' : 'font-medium text-[#94a3b8]'
+                              }`}
+                            >
+                              {st.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
             </Card>
           ))}
           {filteredOrders.length > pageSize && (
@@ -681,344 +834,631 @@ export const OrdersPage: React.FC = () => {
       )}
 
       {/* Order Details Modal */}
-      <Modal
-        title={
-          <Space>
-            <ShoppingOutlined />
-            <span>Order Details - {selectedOrder?.order_number}</span>
-          </Space>
-        }
-        open={showDetailsModal}
-        onCancel={() => setShowDetailsModal(false)}
-        footer={[
-          <Button
-            key="receipt"
-            icon={<FileTextOutlined />}
-            onClick={() => handleViewReceipt(selectedOrder!)}
-          >
-            View Receipt
-          </Button>,
-          selectedOrder?.status === 'shipped' && (
-            <Button
-              key="confirm"
-              type="primary"
-              icon={<CheckCircleOutlined />}
-              onClick={() => handleConfirmDelivery(selectedOrder!)}
-            >
-              Confirm Delivery
-            </Button>
-          ),
-          canCancelOrder(selectedOrder!) && (
-            <Button
-              key="cancel"
-              danger
-              icon={<CloseCircleOutlined />}
-              onClick={() => handleCancelOrder(selectedOrder!)}
-            >
-              Cancel Order
-            </Button>
-          ),
-          <Button key="close" onClick={() => setShowDetailsModal(false)}>
-            Close
-          </Button>,
-        ]}
-        width={700}
-      >
-        {selectedOrder && (
-          <div>
-            {/* Order Status */}
-            <Card size="small" style={{ marginBottom: 16, background: '#f0f2f5' }} styles={{ body: { padding: 12 } }}>
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Text type="secondary">Order Status</Text>
-                  <br />
-                  <Tag color={statusColors[selectedOrder.status]} style={{ marginTop: 4 }}>
-                    {statusLabels[selectedOrder.status] || selectedOrder.status.toUpperCase()}
-                  </Tag>
-                </Col>
-                <Col span={12}>
-                  <Text type="secondary">Payment Method</Text>
-                  <br />
-                  <Text strong>{selectedOrder.payment_method || 'N/A'}</Text>
-                  {selectedOrder.meter_id && selectedOrder.meter_id !== 'N/A' && (
-                    <>
-                      <br />
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        Meter: {selectedOrder.meter_id}
-                      </Text>
-                    </>
+      {isMobileView ? (
+        <Modal
+          open={showDetailsModal}
+          onCancel={() => setShowDetailsModal(false)}
+          footer={null}
+          closable={false}
+          centered
+          width={360}
+          className="mobile-order-details-modal"
+          styles={{ body: { padding: 0 } }}
+        >
+          {selectedOrder && (
+            <div>
+              {/* Header */}
+              <div className="flex items-center justify-between pb-3 mb-2.5 border-b border-[#f1f5f9]">
+                <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
+                  <ShoppingOutlined style={{ fontSize: 18, color: '#059669' }} />
+                  <span className="text-[15px] font-extrabold text-[#0f172a] truncate">
+                    Order Details - {selectedOrder.order_number}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDetailsModal(false)}
+                  aria-label="Close order details"
+                  className="p-1 rounded-lg bg-transparent border-0 focus:outline-none text-[#64748b]"
+                >
+                  <CloseOutlined style={{ fontSize: 17 }} />
+                </button>
+              </div>
+
+              {/* Scrollable Sections */}
+              <div className="max-h-[62vh] overflow-y-auto space-y-2.5 pr-0.5">
+                {/* Status & Payment */}
+                <div className="flex gap-3 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[10px] font-bold uppercase text-[#64748b] mb-1">Order Status</div>
+                    <Tag color={statusColors[selectedOrder.status] || 'default'} style={{ margin: 0, fontWeight: 700, fontSize: 11 }}>
+                      {statusLabels[selectedOrder.status] || selectedOrder.status.toUpperCase()}
+                    </Tag>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[10px] font-bold uppercase text-[#64748b] mb-1">Payment Method</div>
+                    <div className="text-[13px] font-bold text-[#0f172a]">{selectedOrder.payment_method || 'N/A'}</div>
+                    {selectedOrder.meter_id && selectedOrder.meter_id !== 'N/A' && (
+                      <div className="text-[11px] text-[#64748b] mt-0.5">Meter: {selectedOrder.meter_id}</div>
+                    )}
+                  </div>
+                </div>
+
+                {(selectedOrder.status === 'cancelled' || selectedOrder.status === 'rejected' || selectedOrder.status === 'failed') &&
+                  (selectedOrder.cancellation_reason || selectedOrder.rejection_reason) && (
+                    <div className="rounded-[10px] bg-[#fef2f2] border border-[#fecaca] p-2.5 text-xs text-[#991b1b]">
+                      <div className="font-bold">
+                        {selectedOrder.status === 'failed'
+                          ? 'Payment Failed'
+                          : `Cancelled ${selectedOrder.rejection_reason ? 'by Retailer' : 'by You'}`}
+                      </div>
+                      <div className="text-[11px] text-[#b91c1c] mt-0.5">
+                        {selectedOrder.rejection_reason || selectedOrder.cancellation_reason}
+                      </div>
+                    </div>
                   )}
-                </Col>
-              </Row>
-            </Card>
 
-            {/* Cancellation/Rejection/Failure Alert */}
-            {(selectedOrder.status === 'cancelled' || selectedOrder.status === 'rejected' || selectedOrder.status === 'failed') && (selectedOrder.cancellation_reason || selectedOrder.rejection_reason) && (
-              <Alert
-                type="error"
-                title={selectedOrder.status === 'failed' ? 'Payment Failed' : `Cancelled ${selectedOrder.rejection_reason ? 'by Retailer' : 'by You'}`}
-                description={selectedOrder.rejection_reason || selectedOrder.cancellation_reason}
-                showIcon
-                style={{ marginBottom: 16 }}
-              />
-            )}
-
-            {/* Timeline */}
-            <Card title="Order Timeline" size="small" style={{ marginBottom: 16 }}>
-              <Timeline>
-                <Timeline.Item color="green">
-                  <Text strong>Order Placed</Text>
-                  <br />
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    {formatDate(selectedOrder.created_at)}
-                  </Text>
-                </Timeline.Item>
-                {selectedOrder.packager && (
-                  <Timeline.Item color="blue">
-                    <Text strong>Order Packed</Text>
-                    <br />
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {selectedOrder.packager.packed_at
-                        ? formatDate(selectedOrder.packager.packed_at)
-                        : 'Processing'}
-                    </Text>
-                  </Timeline.Item>
-                )}
-                {selectedOrder.shipperName && (
-                  <Timeline.Item color="purple">
-                    <Text strong>Order Shipped</Text>
-                    <br />
-                    <Space direction="vertical" size={2}>
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {'In transit'}
-                      </Text>
-                      <Descriptions size="small" column={1} bordered={false}>
-                        <Descriptions.Item label="Shipper">{selectedOrder.shipperName}</Descriptions.Item>
-                        <Descriptions.Item label="Phone">{selectedOrder.shipperPhone}</Descriptions.Item>
-                        <Descriptions.Item label="Plate No.">{selectedOrder.vehiclePlate || 'N/A'}</Descriptions.Item>
-                      </Descriptions>
-                    </Space>
-                  </Timeline.Item>
-                )}
-                {selectedOrder.status === 'delivered' && (
-                  <Timeline.Item color="green">
-                    <Text strong>Delivered</Text>
-                    <br />
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {formatDate(selectedOrder.updated_at)}
-                    </Text>
-                  </Timeline.Item>
-                )}
-              </Timeline>
-            </Card>
-
-            {/* Retailer Info */}
-            <Card
-              title={
-                <>
-                  <ShopOutlined style={{ marginRight: 8 }} />
-                  Store Information
-                </>
-              }
-              size="small"
-              style={{ marginBottom: 16 }}
-            >
-              <Descriptions size="small" column={1}>
-                <Descriptions.Item label="Store Name">
-                  <Text strong>{selectedOrder.retailer.name}</Text>
-                </Descriptions.Item>
-                {selectedOrder.retailer.location && (
-                  <Descriptions.Item label="Location">
-                    <Space size={4}>
-                      <EnvironmentOutlined style={{ color: '#999' }} />
-                      <Text>{selectedOrder.retailer.location}</Text>
-                    </Space>
-                  </Descriptions.Item>
-                )}
-                {selectedOrder.retailer.phone && (
-                  <Descriptions.Item label="Phone">
-                    <Space size={4}>
-                      <PhoneOutlined style={{ color: '#999' }} />
-                      <Text>{selectedOrder.retailer.phone}</Text>
-                    </Space>
-                  </Descriptions.Item>
-                )}
-              </Descriptions>
-            </Card>
-
-            {/* Packager Info */}
-            {selectedOrder.packager && (
-              <Card
-                title={
-                  <>
-                    <TeamOutlined style={{ marginRight: 8 }} />
-                    Packager Information
-                  </>
-                }
-                size="small"
-                style={{ marginBottom: 16 }}
-              >
-                <Descriptions size="small" column={1}>
-                  <Descriptions.Item label="Name">
-                    <Text strong>{selectedOrder.packager.name}</Text>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Phone">
-                    <Space size={4}>
-                      <PhoneOutlined style={{ color: '#999' }} />
-                      <Text>{selectedOrder.packager.phone}</Text>
-                    </Space>
-                  </Descriptions.Item>
-                </Descriptions>
-              </Card>
-            )}
-
-            {/* Shipper Info */}
-            {selectedOrder.shipperName && (
-              <Card
-                title={
-                  <>
-                    <TruckOutlined style={{ marginRight: 8 }} />
-                    Shipper Information
-                  </>
-                }
-                size="small"
-                style={{ marginBottom: 16 }}
-              >
-                <Descriptions size="small" column={1}>
-                  <Descriptions.Item label="Name">
-                    <Text strong>{selectedOrder.shipperName}</Text>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Phone">
-                    <Space size={4}>
-                      <PhoneOutlined style={{ color: '#999' }} />
-                      <Text>{selectedOrder.shipperPhone}</Text>
-                    </Space>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Vehicle">
-                    <Space size={4}>
-                      <CarOutlined style={{ color: '#999' }} />
-                      <Text>{selectedOrder.vehiclePlate}</Text>
-                    </Space>
-                  </Descriptions.Item>
-                </Descriptions>
-              </Card>
-            )}
-
-            {/* Retailer Notes */}
-            {selectedOrder.notes && (
-              <Card
-                title={
-                  <>
-                    <FileTextOutlined style={{ marginRight: 8 }} />
-                    Retailer Notes
-                  </>
-                }
-                size="small"
-                style={{ marginBottom: 16, background: '#fffbe6' }}
-              >
-                <Text italic>{selectedOrder.notes}</Text>
-              </Card>
-            )}
-
-            {/* Delivery Address */}
-            {selectedOrder.delivery_address && (
-              <Card
-                title={
-                  <>
-                    <EnvironmentOutlined style={{ marginRight: 8 }} />
-                    Delivery Address
-                  </>
-                }
-                size="small"
-                style={{ marginBottom: 16 }}
-              >
-                <Text>{selectedOrder.delivery_address}</Text>
-              </Card>
-            )}
-
-            <Divider />
-
-            {/* Order Items */}
-            <Title level={5}>
-              <ShoppingOutlined style={{ marginRight: 8 }} />
-              Items ({selectedOrder.items.length})
-            </Title>
-            <Space direction="vertical" style={{ width: '100%' }} size={8}>
-              {selectedOrder.items.map((item) => (
-                <Row key={item.id} justify="space-between" align="middle" style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
-                  <Col>
-                    <Space align="start">
-                      {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={item.product_name}
-                          style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 4, marginRight: 8 }}
-                        />
-                      ) : (
-                        <div style={{ width: 48, height: 48, background: '#f5f5f5', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
-                          <ShoppingOutlined style={{ fontSize: 24, color: '#ccc' }} />
-                        </div>
-                      )}
+                {/* Order Timeline */}
+                <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                  <div className="text-xs font-extrabold text-[#0f172a] mb-2">Order Timeline</div>
+                  <div className="space-y-2.5 pl-1">
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] mt-1 shrink-0" />
                       <div>
-                        <Text strong>{item.product_name}</Text>
+                        <div className="text-xs font-bold text-[#0f172a]">Order Placed</div>
+                        <div className="text-[11px] text-[#64748b]">{formatDate(selectedOrder.created_at)}</div>
+                      </div>
+                    </div>
+                    {selectedOrder.packager && (
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] mt-1 shrink-0" />
+                        <div>
+                          <div className="text-xs font-bold text-[#0f172a]">Order Packed</div>
+                          <div className="text-[11px] text-[#64748b]">
+                            {selectedOrder.packager.packed_at ? formatDate(selectedOrder.packager.packed_at) : 'Processing'}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {selectedOrder.shipperName && (
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#8b5cf6] mt-1 shrink-0" />
+                        <div>
+                          <div className="text-xs font-bold text-[#0f172a]">Order Shipped</div>
+                          <div className="text-[11px] text-[#64748b]">In transit</div>
+                          <div className="text-[11px] text-[#64748b]">
+                            Shipper: {selectedOrder.shipperName} • {selectedOrder.shipperPhone || 'N/A'}
+                          </div>
+                          <div className="text-[11px] text-[#64748b]">Plate No.: {selectedOrder.vehiclePlate || 'N/A'}</div>
+                        </div>
+                      </div>
+                    )}
+                    {selectedOrder.status === 'delivered' && (
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] mt-1 shrink-0" />
+                        <div>
+                          <div className="text-xs font-bold text-[#0f172a]">Delivered</div>
+                          <div className="text-[11px] text-[#64748b]">{formatDate(selectedOrder.updated_at)}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Store Information */}
+                <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <ShopOutlined style={{ color: '#722ed1', fontSize: 14 }} />
+                    <span className="text-xs font-extrabold text-[#0f172a]">Store Information</span>
+                  </div>
+                  <div className="space-y-1 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#64748b]">Store Name:</span>
+                      <span className="font-semibold text-[#0f172a] text-right">{selectedOrder.retailer.name}</span>
+                    </div>
+                    {selectedOrder.retailer.location && (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b] shrink-0">Location:</span>
+                        <span className="text-[#0f172a] text-right">{selectedOrder.retailer.location}</span>
+                      </div>
+                    )}
+                    {selectedOrder.retailer.phone && (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b]">Phone:</span>
+                        <span className="text-[#0f172a] text-right">{selectedOrder.retailer.phone}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {selectedOrder.packager && (
+                  <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <TeamOutlined style={{ color: '#3b82f6', fontSize: 14 }} />
+                      <span className="text-xs font-extrabold text-[#0f172a]">Packager Information</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b]">Name:</span>
+                        <span className="font-semibold text-[#0f172a]">{selectedOrder.packager.name}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b]">Phone:</span>
+                        <span className="text-[#0f172a]">{selectedOrder.packager.phone}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {selectedOrder.shipperName && (
+                  <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <TruckOutlined style={{ color: '#8b5cf6', fontSize: 14 }} />
+                      <span className="text-xs font-extrabold text-[#0f172a]">Shipper Information</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b]">Name:</span>
+                        <span className="font-semibold text-[#0f172a]">{selectedOrder.shipperName}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b]">Phone:</span>
+                        <span className="text-[#0f172a]">{selectedOrder.shipperPhone || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748b]">Vehicle:</span>
+                        <span className="text-[#0f172a]">{selectedOrder.vehiclePlate || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {selectedOrder.notes && (
+                  <div className="rounded-[10px] bg-[#fffbe6] border border-[#ffe58f] p-3">
+                    <div className="text-xs font-extrabold text-[#d48806] mb-1">Retailer Notes</div>
+                    <div className="text-xs italic text-[#874d00]">{selectedOrder.notes}</div>
+                  </div>
+                )}
+
+                {selectedOrder.delivery_address && (
+                  <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <EnvironmentOutlined style={{ color: '#ef4444', fontSize: 14 }} />
+                      <span className="text-xs font-extrabold text-[#0f172a]">Delivery Address</span>
+                    </div>
+                    <div className="text-xs text-[#0f172a]">{selectedOrder.delivery_address}</div>
+                  </div>
+                )}
+
+                {/* Items */}
+                <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3">
+                  <div className="text-xs font-extrabold text-[#0f172a] mb-2">
+                    Items ({selectedOrder.items.length})
+                  </div>
+                  <div className="divide-y divide-[#e2e8f0]">
+                    {selectedOrder.items.map((item) => (
+                      <div key={item.id} className="flex items-center gap-2.5 py-2">
+                        {item.image ? (
+                          <img src={item.image} alt={item.product_name} className="w-10 h-10 rounded object-cover shrink-0" />
+                        ) : (
+                          <div className="w-10 h-10 rounded bg-white border border-[#e2e8f0] flex items-center justify-center shrink-0 text-[#94a3b8]">
+                            <ShoppingOutlined style={{ fontSize: 16 }} />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-[#0f172a] truncate">{item.product_name}</div>
+                          <div className="text-[11px] text-[#64748b]">{formatPrice(item.unit_price)} × {item.quantity}</div>
+                        </div>
+                        <div className="text-xs font-bold text-[#0f172a] shrink-0">{formatPrice(item.total)}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Summary */}
+                <div className="rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] p-3 space-y-1 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[#64748b]">Subtotal</span>
+                    <span className="text-[#0f172a] font-medium">{formatPrice(selectedOrder.subtotal)}</span>
+                  </div>
+                  {selectedOrder.delivery_fee && selectedOrder.delivery_fee > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-[#64748b]">Delivery Fee</span>
+                      <span className="text-[#0f172a] font-medium">{formatPrice(selectedOrder.delivery_fee)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-[#94a3b8]">Tax (18% VAT included)</span>
+                    <span className="text-[#94a3b8]">{formatPrice(Math.round((selectedOrder.total || 0) - (selectedOrder.total || 0) / 1.18))}</span>
+                  </div>
+                  <div className="flex justify-between pt-2 mt-1 border-t border-[#e2e8f0] text-sm font-extrabold">
+                    <span className="text-[#0f172a]">Total</span>
+                    <span className="text-[#059669]">{formatPrice(selectedOrder.total)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sticky Footer Buttons */}
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-3 mt-2.5 border-t border-[#f1f5f9]">
+                <button
+                  type="button"
+                  onClick={() => handleViewReceipt(selectedOrder)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#e2e8f0] bg-white text-[#0f172a] text-xs font-semibold"
+                >
+                  <FileTextOutlined style={{ fontSize: 13 }} />
+                  <span>View Receipt</span>
+                </button>
+                {selectedOrder.status === 'shipped' && (
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmDelivery(selectedOrder)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-0 bg-[#1677ff] text-white text-xs font-semibold"
+                  >
+                    <CheckCircleOutlined style={{ fontSize: 13 }} />
+                    <span>Confirm Delivery</span>
+                  </button>
+                )}
+                {canCancelOrder(selectedOrder) && (
+                  <button
+                    type="button"
+                    onClick={() => handleCancelOrder(selectedOrder)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] text-xs font-semibold"
+                  >
+                    <CloseCircleOutlined style={{ fontSize: 13 }} />
+                    <span>Cancel Order</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowDetailsModal(false)}
+                  className="px-3.5 py-1.5 rounded-lg border-0 bg-[#f1f5f9] text-[#0f172a] text-xs font-semibold"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
+      ) : (
+        <Modal
+          title={
+            <Space>
+              <ShoppingOutlined />
+              <span>Order Details - {selectedOrder?.order_number}</span>
+            </Space>
+          }
+          open={showDetailsModal}
+          onCancel={() => setShowDetailsModal(false)}
+          footer={[
+            <Button
+              key="receipt"
+              icon={<FileTextOutlined />}
+              onClick={() => handleViewReceipt(selectedOrder!)}
+            >
+              View Receipt
+            </Button>,
+            selectedOrder?.status === 'shipped' && (
+              <Button
+                key="confirm"
+                type="primary"
+                icon={<CheckCircleOutlined />}
+                onClick={() => handleConfirmDelivery(selectedOrder!)}
+              >
+                Confirm Delivery
+              </Button>
+            ),
+            canCancelOrder(selectedOrder!) && (
+              <Button
+                key="cancel"
+                danger
+                icon={<CloseCircleOutlined />}
+                onClick={() => handleCancelOrder(selectedOrder!)}
+              >
+                Cancel Order
+              </Button>
+            ),
+            <Button key="close" onClick={() => setShowDetailsModal(false)}>
+              Close
+            </Button>,
+          ]}
+          width={700}
+        >
+          {selectedOrder && (
+            <div>
+              {/* Order Status */}
+              <Card size="small" style={{ marginBottom: 16, background: '#f0f2f5' }} styles={{ body: { padding: 12 } }}>
+                <Row gutter={16}>
+                  <Col span={12}>
+                    <Text type="secondary">Order Status</Text>
+                    <br />
+                    <Tag color={statusColors[selectedOrder.status]} style={{ marginTop: 4 }}>
+                      {statusLabels[selectedOrder.status] || selectedOrder.status.toUpperCase()}
+                    </Tag>
+                  </Col>
+                  <Col span={12}>
+                    <Text type="secondary">Payment Method</Text>
+                    <br />
+                    <Text strong>{selectedOrder.payment_method || 'N/A'}</Text>
+                    {selectedOrder.meter_id && selectedOrder.meter_id !== 'N/A' && (
+                      <>
                         <br />
                         <Text type="secondary" style={{ fontSize: 12 }}>
-                          {formatPrice(item.unit_price)} x {item.quantity}
+                          Meter: {selectedOrder.meter_id}
                         </Text>
-                      </div>
-                    </Space>
-                  </Col>
-                  <Col>
-                    <Text strong>{formatPrice(item.total)}</Text>
+                      </>
+                    )}
                   </Col>
                 </Row>
-              ))}
-            </Space>
+              </Card>
 
-            <Divider />
+              {/* Cancellation/Rejection/Failure Alert */}
+              {(selectedOrder.status === 'cancelled' || selectedOrder.status === 'rejected' || selectedOrder.status === 'failed') && (selectedOrder.cancellation_reason || selectedOrder.rejection_reason) && (
+                <Alert
+                  type="error"
+                  title={selectedOrder.status === 'failed' ? 'Payment Failed' : `Cancelled ${selectedOrder.rejection_reason ? 'by Retailer' : 'by You'}`}
+                  description={selectedOrder.rejection_reason || selectedOrder.cancellation_reason}
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                />
+              )}
 
-            {/* Order Summary */}
-            <Row justify="space-between" style={{ marginBottom: 8 }}>
-              <Col>
-                <Text>Subtotal</Text>
-              </Col>
-              <Col>
-                <Text>{formatPrice(selectedOrder.subtotal)}</Text>
-              </Col>
-            </Row>
-            {selectedOrder.delivery_fee && selectedOrder.delivery_fee > 0 && (
+              {/* Timeline */}
+              <Card title="Order Timeline" size="small" style={{ marginBottom: 16 }}>
+                <Timeline>
+                  <Timeline.Item color="green">
+                    <Text strong>Order Placed</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      {formatDate(selectedOrder.created_at)}
+                    </Text>
+                  </Timeline.Item>
+                  {selectedOrder.packager && (
+                    <Timeline.Item color="blue">
+                      <Text strong>Order Packed</Text>
+                      <br />
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {selectedOrder.packager.packed_at
+                          ? formatDate(selectedOrder.packager.packed_at)
+                          : 'Processing'}
+                      </Text>
+                    </Timeline.Item>
+                  )}
+                  {selectedOrder.shipperName && (
+                    <Timeline.Item color="purple">
+                      <Text strong>Order Shipped</Text>
+                      <br />
+                      <Space direction="vertical" size={2}>
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {'In transit'}
+                        </Text>
+                        <Descriptions size="small" column={1} bordered={false}>
+                          <Descriptions.Item label="Shipper">{selectedOrder.shipperName}</Descriptions.Item>
+                          <Descriptions.Item label="Phone">{selectedOrder.shipperPhone}</Descriptions.Item>
+                          <Descriptions.Item label="Plate No.">{selectedOrder.vehiclePlate || 'N/A'}</Descriptions.Item>
+                        </Descriptions>
+                      </Space>
+                    </Timeline.Item>
+                  )}
+                  {selectedOrder.status === 'delivered' && (
+                    <Timeline.Item color="green">
+                      <Text strong>Delivered</Text>
+                      <br />
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {formatDate(selectedOrder.updated_at)}
+                      </Text>
+                    </Timeline.Item>
+                  )}
+                </Timeline>
+              </Card>
+
+              {/* Retailer Info */}
+              <Card
+                title={
+                  <>
+                    <ShopOutlined style={{ marginRight: 8 }} />
+                    Store Information
+                  </>
+                }
+                size="small"
+                style={{ marginBottom: 16 }}
+              >
+                <Descriptions size="small" column={1}>
+                  <Descriptions.Item label="Store Name">
+                    <Text strong>{selectedOrder.retailer.name}</Text>
+                  </Descriptions.Item>
+                  {selectedOrder.retailer.location && (
+                    <Descriptions.Item label="Location">
+                      <Space size={4}>
+                        <EnvironmentOutlined style={{ color: '#999' }} />
+                        <Text>{selectedOrder.retailer.location}</Text>
+                      </Space>
+                    </Descriptions.Item>
+                  )}
+                  {selectedOrder.retailer.phone && (
+                    <Descriptions.Item label="Phone">
+                      <Space size={4}>
+                        <PhoneOutlined style={{ color: '#999' }} />
+                        <Text>{selectedOrder.retailer.phone}</Text>
+                      </Space>
+                    </Descriptions.Item>
+                  )}
+                </Descriptions>
+              </Card>
+
+              {/* Packager Info */}
+              {selectedOrder.packager && (
+                <Card
+                  title={
+                    <>
+                      <TeamOutlined style={{ marginRight: 8 }} />
+                      Packager Information
+                    </>
+                  }
+                  size="small"
+                  style={{ marginBottom: 16 }}
+                >
+                  <Descriptions size="small" column={1}>
+                    <Descriptions.Item label="Name">
+                      <Text strong>{selectedOrder.packager.name}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Phone">
+                      <Space size={4}>
+                        <PhoneOutlined style={{ color: '#999' }} />
+                        <Text>{selectedOrder.packager.phone}</Text>
+                      </Space>
+                    </Descriptions.Item>
+                  </Descriptions>
+                </Card>
+              )}
+
+              {/* Shipper Info */}
+              {selectedOrder.shipperName && (
+                <Card
+                  title={
+                    <>
+                      <TruckOutlined style={{ marginRight: 8 }} />
+                      Shipper Information
+                    </>
+                  }
+                  size="small"
+                  style={{ marginBottom: 16 }}
+                >
+                  <Descriptions size="small" column={1}>
+                    <Descriptions.Item label="Name">
+                      <Text strong>{selectedOrder.shipperName}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Phone">
+                      <Space size={4}>
+                        <PhoneOutlined style={{ color: '#999' }} />
+                        <Text>{selectedOrder.shipperPhone}</Text>
+                      </Space>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Vehicle">
+                      <Space size={4}>
+                        <CarOutlined style={{ color: '#999' }} />
+                        <Text>{selectedOrder.vehiclePlate}</Text>
+                      </Space>
+                    </Descriptions.Item>
+                  </Descriptions>
+                </Card>
+              )}
+
+              {/* Retailer Notes */}
+              {selectedOrder.notes && (
+                <Card
+                  title={
+                    <>
+                      <FileTextOutlined style={{ marginRight: 8 }} />
+                      Retailer Notes
+                    </>
+                  }
+                  size="small"
+                  style={{ marginBottom: 16, background: '#fffbe6' }}
+                >
+                  <Text italic>{selectedOrder.notes}</Text>
+                </Card>
+              )}
+
+              {/* Delivery Address */}
+              {selectedOrder.delivery_address && (
+                <Card
+                  title={
+                    <>
+                      <EnvironmentOutlined style={{ marginRight: 8 }} />
+                      Delivery Address
+                    </>
+                  }
+                  size="small"
+                  style={{ marginBottom: 16 }}
+                >
+                  <Text>{selectedOrder.delivery_address}</Text>
+                </Card>
+              )}
+
+              <Divider />
+
+              {/* Order Items */}
+              <Title level={5}>
+                <ShoppingOutlined style={{ marginRight: 8 }} />
+                Items ({selectedOrder.items.length})
+              </Title>
+              <Space direction="vertical" style={{ width: '100%' }} size={8}>
+                {selectedOrder.items.map((item) => (
+                  <Row key={item.id} justify="space-between" align="middle" style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+                    <Col>
+                      <Space align="start">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.product_name}
+                            style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 4, marginRight: 8 }}
+                          />
+                        ) : (
+                          <div style={{ width: 48, height: 48, background: '#f5f5f5', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                            <ShoppingOutlined style={{ fontSize: 24, color: '#ccc' }} />
+                          </div>
+                        )}
+                        <div>
+                          <Text strong>{item.product_name}</Text>
+                          <br />
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {formatPrice(item.unit_price)} x {item.quantity}
+                          </Text>
+                        </div>
+                      </Space>
+                    </Col>
+                    <Col>
+                      <Text strong>{formatPrice(item.total)}</Text>
+                    </Col>
+                  </Row>
+                ))}
+              </Space>
+
+              <Divider />
+
+              {/* Order Summary */}
               <Row justify="space-between" style={{ marginBottom: 8 }}>
                 <Col>
-                  <Text>Delivery Fee</Text>
+                  <Text>Subtotal</Text>
                 </Col>
                 <Col>
-                  <Text>{formatPrice(selectedOrder.delivery_fee)}</Text>
+                  <Text>{formatPrice(selectedOrder.subtotal)}</Text>
                 </Col>
               </Row>
-            )}
-            <Row justify="space-between" style={{ marginBottom: 8 }}>
-              <Col>
-                <Text type="secondary">Tax (18% VAT included)</Text>
-              </Col>
-              <Col>
-                <Text type="secondary">{formatPrice(Math.round((selectedOrder.total || 0) - (selectedOrder.total || 0) / 1.18))}</Text>
-              </Col>
-            </Row>
-            <Row justify="space-between">
-              <Col>
-                <Text strong style={{ fontSize: 16 }}>Total</Text>
-              </Col>
-              <Col>
-                <Text strong style={{ fontSize: 18, color: '#52c41a' }}>
-                  {formatPrice(selectedOrder.total)}
-                </Text>
-              </Col>
-            </Row>
+              {selectedOrder.delivery_fee && selectedOrder.delivery_fee > 0 && (
+                <Row justify="space-between" style={{ marginBottom: 8 }}>
+                  <Col>
+                    <Text>Delivery Fee</Text>
+                  </Col>
+                  <Col>
+                    <Text>{formatPrice(selectedOrder.delivery_fee)}</Text>
+                  </Col>
+                </Row>
+              )}
+              <Row justify="space-between" style={{ marginBottom: 8 }}>
+                <Col>
+                  <Text type="secondary">Tax (18% VAT included)</Text>
+                </Col>
+                <Col>
+                  <Text type="secondary">{formatPrice(Math.round((selectedOrder.total || 0) - (selectedOrder.total || 0) / 1.18))}</Text>
+                </Col>
+              </Row>
+              <Row justify="space-between">
+                <Col>
+                  <Text strong style={{ fontSize: 16 }}>Total</Text>
+                </Col>
+                <Col>
+                  <Text strong style={{ fontSize: 18, color: '#52c41a' }}>
+                    {formatPrice(selectedOrder.total)}
+                  </Text>
+                </Col>
+              </Row>
 
 
-          </div>
-        )}
-      </Modal>
+            </div>
+          )}
+        </Modal>
+      )}
 
       {/* Cancel Order Modal */}
       <Modal

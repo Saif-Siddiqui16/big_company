@@ -40,6 +40,7 @@ import {
   DeleteOutlined,
   SendOutlined,
   PhoneOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { consumerApi, gasMeterRechargeApi } from '../../services/apiService';
@@ -107,6 +108,23 @@ export const ShopPage = () => {
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [showRetailerModal, setShowRetailerModal] = useState(false);
   const [showCartDrawer, setShowCartDrawer] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+
+  useEffect(() => {
+    const onResize = () => setIsMobileView(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Open cart drawer when mobile header cart button triggers navigation or event
+  useEffect(() => {
+    if (searchParams.get('openCart') === '1') {
+      setShowCartDrawer(true);
+    }
+    const handleOpenCartEvent = () => setShowCartDrawer(true);
+    window.addEventListener('big-open-shop-cart', handleOpenCartEvent);
+    return () => window.removeEventListener('big-open-shop-cart', handleOpenCartEvent);
+  }, [searchParams]);
 
 
   // NEW: Track if user can buy (linked to this retailer)
@@ -137,6 +155,25 @@ export const ShopPage = () => {
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   const formatPrice = (amount: number) => `${amount.toLocaleString()} RWF`;
+
+  const handleProceedToCheckout = () => {
+    if (!canBuy) {
+      message.error('You must be approved by this retailer before placing orders. Please send a link request and wait for approval.');
+      return;
+    }
+    for (const item of cartItems) {
+      const prod = products.find(p => p.id === item.productId || String(p.id) === String(item.productId));
+      if (prod) {
+        const availableStock = prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0);
+        if (item.quantity > availableStock) {
+          message.error(`Cannot proceed. ${item.name} quantity in cart (${item.quantity}) exceeds available stock (${availableStock}).`);
+          return;
+        }
+      }
+    }
+    setShowCartDrawer(false);
+    setShowCheckoutModal(true);
+  };
 
   // FIXED: Always re-fetch the latest profile when checkout modal opens
   // This ensures we always show the current reward ID, not a stale cached value
@@ -459,6 +496,28 @@ export const ShopPage = () => {
           .product-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.06); }
           .floating-cart { position: fixed; bottom: 40px; right: 40px; z-index: 1000; width: 70px; height: 70px; border-radius: 24px; background: #059669; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 15px 40px rgba(5, 150, 105, 0.4); transition: 0.3s; }
           .floating-cart:hover { transform: scale(1.1) rotate(-5deg); }
+          .mobile-cart-modal .ant-modal-content { border-radius: 20px !important; padding: 20px !important; }
+          @media (max-width: 767px) {
+            .shop-container { margin: 0 !important; padding: 0 0 84px 0 !important; background: #f8fafc !important; min-height: auto !important; }
+            .hero-section { border-radius: 18px !important; padding: 14px !important; margin-bottom: 12px !important; box-shadow: 0 6px 18px rgba(16, 185, 129, 0.16) !important; }
+            .category-bar-wrap { margin-bottom: 12px !important; scrollbar-width: none; }
+            .category-bar-wrap::-webkit-scrollbar { display: none; }
+            .category-tag { padding: 6px 14px !important; border-radius: 9999px !important; font-size: 12px !important; border-color: #e2e8f0 !important; }
+            .category-tag-active { background: #0f172a !important; border-color: #0f172a !important; box-shadow: none !important; }
+            .shop-retailer-card { margin-bottom: 12px !important; border-radius: 14px !important; }
+            .shop-retailer-card .ant-card-body { padding: 10px 12px !important; }
+            .shop-section-title { font-size: 16px !important; margin-bottom: 10px !important; }
+            .shop-products-row { row-gap: 10px !important; margin-left: -5px !important; margin-right: -5px !important; }
+            .shop-products-row > .ant-col { padding-left: 5px !important; padding-right: 5px !important; }
+            .product-card { border-radius: 14px !important; }
+            .product-card .ant-card-body { padding: 10px !important; }
+            .product-card-cover { height: 110px !important; padding: 8px !important; background: #f1f5f9; }
+            .product-card-title { font-size: 12.5px !important; line-height: 1.3 !important; height: 33px !important; margin: 4px 0 8px !important; }
+            .product-card-price { font-size: 13px !important; }
+            .product-card-add-btn { width: 30px !important; height: 30px !important; min-width: 30px !important; background: #2563eb !important; border-color: #2563eb !important; }
+            .floating-cart { bottom: 76px !important; right: 16px !important; width: 52px !important; height: 52px !important; border-radius: 9999px !important; box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35) !important; }
+            .floating-cart .anticon { font-size: 22px !important; }
+          }
         `}</style>
 
         <Modal open={showLocationModal} footer={null} closable={false} className="premium-modal" centered>
@@ -489,35 +548,79 @@ export const ShopPage = () => {
         </Modal>
 
         <div className="hero-section">
-          <Row justify="space-between" align="middle">
-            <Col md={16}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                <Text style={{ opacity: 0.8, fontWeight: 700 }}>WELCOME BACK, {user?.name?.toUpperCase() || 'USER'}</Text>
+          {/* Desktop Hero (unchanged) */}
+          <div className="hidden md:block">
+            <Row justify="space-between" align="middle">
+              <Col md={16}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                  <Text style={{ opacity: 0.8, fontWeight: 700 }}>WELCOME BACK, {user?.name?.toUpperCase() || 'USER'}</Text>
+                  {customerLocation && (
+                    <Button
+                      size="small"
+                      icon={<EnvironmentOutlined />}
+                      onClick={() => setShowLocationModal(true)}
+                      style={{ background: 'rgba(255,255,255,0.15)', color: 'white', border: 'none', borderRadius: 8 }}
+                    >
+                      {customerLocation.sector}, {customerLocation.district} (Change)
+                    </Button>
+                  )}
+                </div>
+                <Title level={1} style={{ color: 'white', margin: '8px 0', fontSize: 42 }}>Freshness at your doorstep.</Title>
+                <Input size="large" placeholder="Search products..." prefix={<SearchOutlined style={{ color: '#10b981' }} />} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ height: 56, borderRadius: 16, marginTop: 16 }} />
+              </Col>
+              <Col md={8} style={{ textAlign: 'right' }}>
+                <Badge count={cartItemCount} color="#fbbf24"><Button onClick={() => setShowCartDrawer(true)} style={{ height: 60, borderRadius: 16, background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}><ShoppingCartOutlined /> {formatPrice(cartTotal)}</Button></Badge>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Mobile App-matched Hero */}
+          <div className="md:hidden">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-bold tracking-wider uppercase text-white/90 truncate">
+                  WELCOME TO BIG SHOP
+                </div>
                 {customerLocation && (
-                  <Button
-                    size="small"
-                    icon={<EnvironmentOutlined />}
+                  <button
+                    type="button"
                     onClick={() => setShowLocationModal(true)}
-                    style={{ background: 'rgba(255,255,255,0.15)', color: 'white', border: 'none', borderRadius: 8 }}
+                    className="mt-1 inline-flex items-center gap-1 bg-black/15 text-white text-[11px] font-medium px-2.5 py-1 rounded-full max-w-full"
                   >
-                    {customerLocation.sector}, {customerLocation.district} (Change)
-                  </Button>
+                    <EnvironmentOutlined style={{ fontSize: 11 }} />
+                    <span className="truncate">{customerLocation.sector}, {customerLocation.district} (Change)</span>
+                  </button>
                 )}
               </div>
-              <Title level={1} style={{ color: 'white', margin: '8px 0', fontSize: 42 }}>Freshness at your doorstep.</Title>
-              <Input size="large" placeholder="Search products..." prefix={<SearchOutlined style={{ color: '#10b981' }} />} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ height: 56, borderRadius: 16, marginTop: 16 }} />
-            </Col>
-            <Col md={8} style={{ textAlign: 'right' }}>
-              <Badge count={cartItemCount} color="#fbbf24"><Button onClick={() => setShowCartDrawer(true)} style={{ height: 60, borderRadius: 16, background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}><ShoppingCartOutlined /> {formatPrice(cartTotal)}</Button></Badge>
-            </Col>
-          </Row>
+              <button
+                type="button"
+                onClick={() => setShowCartDrawer(true)}
+                className="shrink-0 inline-flex items-center gap-1.5 bg-white text-[#059669] text-xs font-bold px-3 py-1.5 rounded-full shadow-sm"
+              >
+                <ShoppingCartOutlined style={{ fontSize: 14 }} />
+                <span>{formatPrice(cartTotal)}</span>
+              </button>
+            </div>
+
+            <h2 className="text-white text-[20px] font-extrabold leading-tight mt-2.5 mb-2.5">
+              Freshness at your doorstep.
+            </h2>
+
+            <Input
+              placeholder="Search products..."
+              prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              style={{ height: 40, borderRadius: 12, border: 'none' }}
+            />
+          </div>
         </div>
 
         <div className="floating-cart" onClick={() => setShowCartDrawer(true)}>
           <Badge count={cartItemCount} color="#fbbf24"><ShoppingCartOutlined style={{ fontSize: 32, color: 'white' }} /></Badge>
         </div>
 
-        <div style={{ marginBottom: 32, overflowX: 'auto', whiteSpace: 'nowrap' }}>
+        <div className="category-bar-wrap" style={{ marginBottom: 32, overflowX: 'auto', whiteSpace: 'nowrap' }}>
           <Space>
             <div className={`category-tag ${!selectedCategory ? 'category-tag-active' : ''}`} onClick={() => setSelectedCategory('')}>All Items</div>
             {categories.map(c => <div key={c.id} className={`category-tag ${selectedCategory === c.id ? 'category-tag-active' : ''}`} onClick={() => setSelectedCategory(c.id)}>{c.name}</div>)}
@@ -556,28 +659,35 @@ export const ShopPage = () => {
             )}
 
             {/* Retailer Info Card */}
-            <Card style={{ marginBottom: 32, border: canBuy ? '1px solid #10b981' : '1px solid #faad14', background: canBuy ? '#f0fdf4' : '#fffbe6' }}>
-              <Row justify="space-between" align="middle">
-                <Col>
-                  <Space>
-                    <Avatar src={selectedRetailer?.image} size={48} icon={<ShopOutlined />} />
-                    <div>
-                      <Text strong>{viewingRetailerInfo?.shopName || selectedRetailer?.name || 'Retailer'}</Text>
-                      <div style={{ fontSize: 12, opacity: 0.6 }}>{viewingRetailerInfo?.address || selectedRetailer?.location}</div>
-                      {canBuy ? (
-                        <Tag color="green" style={{ marginTop: 4 }}>Linked - Can Order</Tag>
-                      ) : (
-                        <Tag color="orange" style={{ marginTop: 4 }}>Not Linked - View Only</Tag>
-                      )}
+            <Card className="shop-retailer-card" style={{ marginBottom: 32, border: canBuy ? '1px solid #10b981' : '1px solid #faad14', background: canBuy ? '#f0fdf4' : '#fffbe6' }}>
+              <Row justify="space-between" align="middle" gutter={[8, 8]} wrap={false}>
+                <Col flex="1" style={{ minWidth: 0 }}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar
+                      src={selectedRetailer?.image}
+                      size={40}
+                      icon={<ShopOutlined />}
+                      style={{ backgroundColor: canBuy ? '#10b981' : '#faad14', flexShrink: 0 }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: canBuy ? '#059669' : '#d97706' }}>
+                        {canBuy ? 'Linked - Can Order' : 'Not Linked - View Only'}
+                      </div>
+                      <Text strong className="block truncate text-[13px] md:text-sm">
+                        {viewingRetailerInfo?.shopName || selectedRetailer?.name || 'Retailer'}
+                      </Text>
+                      <div className="text-[11px] text-gray-500 truncate">
+                        {viewingRetailerInfo?.address || selectedRetailer?.location}
+                      </div>
                     </div>
-                  </Space>
+                  </div>
                 </Col>
-                <Col>
-                  <Space>
-                    {/* Send Link Request button - visible when not linked */}
+                <Col style={{ flexShrink: 0 }}>
+                  <Space size={4}>
                     {!canBuy && urlRetailerId && (
                       <Button
                         type="primary"
+                        size="small"
                         icon={<SendOutlined />}
                         style={{ backgroundColor: '#52c41a', borderColor: '#52c41a' }}
                         onClick={() => navigate('/consumer/discover-retailers')}
@@ -586,20 +696,20 @@ export const ShopPage = () => {
                       </Button>
                     )}
                     {urlRetailerId && (
-                      <Button shape="round" onClick={() => navigate('/consumer/discover-retailers')}>Back to Retailers</Button>
+                      <Button size="small" shape="round" onClick={() => navigate('/consumer/discover-retailers')}>Back to Retailers</Button>
                     )}
                     {!urlRetailerId && (
-                      <Button shape="round" onClick={() => setShowRetailerModal(true)}>Change Store</Button>
+                      <Button size="small" shape="round" onClick={() => setShowRetailerModal(true)}>Change Store</Button>
                     )}
                   </Space>
                 </Col>
               </Row>
             </Card>
 
-            <Title level={3} style={{ marginBottom: 24 }}>{selectedCategory ? categories.find(c => c.id === selectedCategory)?.name : 'Top Picks'}</Title>
+            <Title level={3} className="shop-section-title hidden md:block" style={{ marginBottom: 24 }}>{selectedCategory ? categories.find(c => c.id === selectedCategory)?.name : 'Top Picks'}</Title>
 
             {loadingProducts ? <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" /></div> : filteredProducts.length === 0 ? <Empty description="No products found" /> : (
-              <Row gutter={[24, 24]}>
+              <Row gutter={[24, 24]} className="shop-products-row">
                 {filteredProducts.map(p => {
                   // Handle both backend simple format and Medusa variant format
                   let pr: number;
@@ -627,7 +737,7 @@ export const ShopPage = () => {
                       <Card
                         className="product-card"
                         cover={
-                          <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                          <div className="product-card-cover" style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
                             <img
                               src={p.image || p.thumbnail || 'https://placehold.co/200x200?text=Product'}
                               alt={productName}
@@ -639,22 +749,22 @@ export const ShopPage = () => {
                           </div>
                         }
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                          <Text type="secondary" style={{ fontSize: 10, fontWeight: 700 }}>{categoryName}</Text>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, gap: 4 }}>
+                          <Text type="secondary" className="truncate" style={{ fontSize: 10, fontWeight: 700 }}>{categoryName}</Text>
                           {stock === 0 ? (
-                            <Tag color="red" style={{ margin: 0 }}>OUT OF STOCK</Tag>
+                            <Tag color="red" style={{ margin: 0, fontSize: 9, lineHeight: '16px', padding: '0 4px' }}>OUT OF STOCK</Tag>
                           ) : stock <= 5 ? (
-                            <Tag color="orange" style={{ margin: 0 }}>{stock} LEFT</Tag>
+                            <Tag color="orange" style={{ margin: 0, fontSize: 9, lineHeight: '16px', padding: '0 4px' }}>{stock} LEFT</Tag>
                           ) : (
-                            <Tag color="default" style={{ margin: 0 }}>{stock} in stock</Tag>
+                            <Tag color="default" style={{ margin: 0, fontSize: 9, lineHeight: '16px', padding: '0 4px' }}>{stock} in stock</Tag>
                           )}
                         </div>
-                        <Title level={5} style={{ margin: '4px 0 12px', height: 44, overflow: 'hidden' }}>{productName}</Title>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <Text strong className="whitespace-nowrap text-base sm:text-lg" style={{ color: '#059669' }}>{formatPrice(pr)}</Text>
+                        <Title level={5} className="product-card-title" style={{ margin: '4px 0 12px', height: 44, overflow: 'hidden' }}>{productName}</Title>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <Text strong className="product-card-price whitespace-nowrap text-base sm:text-lg" style={{ color: '#059669' }}>{formatPrice(pr)}</Text>
                           {canBuy ? (
                             q > 0 ? (
-                              <Space style={{ background: '#f0fdf4', borderRadius: 10, padding: 4 }}>
+                              <Space size={2} style={{ background: '#f0fdf4', borderRadius: 10, padding: 2 }}>
                                 <Button size="small" type="text" icon={<MinusOutlined />} onClick={() => updateQuantity(p.id, q - 1)} />
                                 <InputNumber
                                   size="small"
@@ -665,7 +775,7 @@ export const ShopPage = () => {
                                   onChange={(val) => {
                                     if (val !== null) updateQuantity(p.id, val);
                                   }}
-                                  style={{ width: 65 }}
+                                  style={{ width: 44 }}
                                   precision={2}
                                 />
                                 <Button size="small" type="text" icon={<PlusOutlined />} onClick={() => {
@@ -677,11 +787,11 @@ export const ShopPage = () => {
                                 }} disabled={q >= stock} />
                               </Space>
                             ) : (
-                              <Button type="primary" shape="circle" icon={<PlusOutlined />} onClick={() => handleAddToCart(p)} disabled={stock === 0} />
+                              <Button className="product-card-add-btn" type="primary" shape="circle" icon={<PlusOutlined />} onClick={() => handleAddToCart(p)} disabled={stock === 0} />
                             )
                           ) : (
                             <Tooltip title="Link with this retailer to order">
-                              <Button shape="circle" icon={<LockOutlined />} disabled />
+                              <Button shape="circle" size="small" icon={<LockOutlined />} disabled />
                             </Tooltip>
                           )}
                         </div>
@@ -787,7 +897,7 @@ export const ShopPage = () => {
                 <div style={{ marginBottom: 24, padding: 16, background: '#f6ffed', borderRadius: 8, border: '1px solid #b7eb8f' }}>
                   <Text type="success" strong><StarFilled /> Earn Gas Rewards!</Text>
                   <Paragraph style={{ margin: '8px 0', fontSize: 13 }}>
-                    You will receive {gasRewardShare}% of your purchase as gas units, credited to your Gas Reward Wallet.
+                    Earn gas rewards with your eligible purchases. Your rewards will be credited directly to your Gas Reward Wallet.
                   </Paragraph>
                   {gasRewardWalletId ? (
                     <Form.Item
@@ -830,109 +940,196 @@ export const ShopPage = () => {
           )}
         </Modal>
 
-        <Drawer title="Your Cart" onClose={() => setShowCartDrawer(false)} open={showCartDrawer} width={380}>
-          {cartItems.length === 0 ? <Empty description="Cart is empty" /> : (
-            <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-              <Space direction="vertical" style={{ flex: 1, overflow: 'auto', width: '100%' }}>
-                {cartItems.map(item => (
-                  <Card key={item.id} size="small">
-                    <Row align="middle" gutter={12}>
-                      <Col span={4}><Avatar src={item.image} shape="square" /></Col>
-                      <Col span={9}><Text strong>{item.name}</Text><div>{formatPrice(item.price)}</div></Col>
-                      <Col span={8} style={{ textAlign: 'right' }}>
-                        <Space align="center" size={2}>
-                          <Button
-                            size="small"
-                            type="text"
-                            icon={<MinusOutlined />}
+        {isMobileView ? (
+          <Modal
+            open={showCartDrawer}
+            onCancel={() => setShowCartDrawer(false)}
+            footer={null}
+            closable={false}
+            centered
+            width={360}
+            className="mobile-cart-modal"
+            styles={{ body: { padding: 0 } }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-[18px] font-extrabold text-[#0f172a]">Your Cart</span>
+              <button
+                type="button"
+                onClick={() => setShowCartDrawer(false)}
+                aria-label="Close cart"
+                className="p-1 rounded-lg bg-transparent border-0 text-[#64748b] hover:text-[#0f172a]"
+              >
+                <CloseOutlined style={{ fontSize: 18 }} />
+              </button>
+            </div>
+
+            {cartItems.length === 0 ? (
+              <div className="py-8 flex flex-col items-center text-center text-[#94a3b8]">
+                <ShoppingCartOutlined style={{ fontSize: 40, color: '#cbd5e1', marginBottom: 8 }} />
+                <div className="text-sm">Cart is empty</div>
+              </div>
+            ) : (
+              <>
+                <div className="max-h-[340px] overflow-y-auto divide-y divide-[#f1f5f9]">
+                  {cartItems.map((item) => {
+                    const prod = products.find((p) => p.id === item.productId || String(p.id) === String(item.productId));
+                    const availableStock = prod ? (prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0)) : 999;
+                    return (
+                      <div key={item.id} className="flex items-center gap-2.5 py-2.5">
+                        {item.image ? (
+                          <img src={item.image} alt={item.name} className="w-11 h-11 rounded-md object-cover bg-[#f1f5f9] shrink-0" />
+                        ) : (
+                          <div className="w-11 h-11 rounded-md bg-[#f1f5f9] flex items-center justify-center shrink-0 text-[#94a3b8]">
+                            <ShoppingCartOutlined style={{ fontSize: 18 }} />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13px] font-bold text-[#0f172a] truncate">{item.name}</div>
+                          <div className="text-xs font-bold text-[#059669] mt-0.5">{formatPrice(item.price)}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
                             onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                            style={{ padding: 0, width: 20, height: 20 }}
-                          />
-                          <InputNumber
-                            size="small"
-                            min={1}
-                            value={item.quantity}
-                            onChange={(val) => {
-                              if (val === null || val === undefined || isNaN(val)) return;
-                              const rounded = Math.round(val);
-                              const prod = products.find(p => p.id === item.productId || String(p.id) === String(item.productId));
-                              const availableStock = prod ? (prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0)) : 999;
-                              if (rounded <= 0) {
-                                removeItem(item.productId);
-                              } else if (rounded > availableStock) {
-                                message.warning(`Only ${availableStock} units available in stock.`);
-                                updateQuantity(item.productId, availableStock);
-                              } else {
-                                updateQuantity(item.productId, rounded);
-                              }
-                            }}
-                            style={{ width: 40, textAlign: 'center' }}
-                            bordered={false}
-                            controls={false}
-                          />
-                          <Button
-                            size="small"
-                            type="text"
-                            icon={<PlusOutlined />}
+                            className="w-6 h-6 rounded flex items-center justify-center bg-transparent border-0 text-[#0f172a]"
+                          >
+                            <MinusOutlined style={{ fontSize: 12 }} />
+                          </button>
+                          <span className="min-w-[18px] text-center text-[13px] font-bold text-[#0f172a]">{item.quantity}</span>
+                          <button
+                            type="button"
+                            disabled={item.quantity >= availableStock}
                             onClick={() => {
-                              const prod = products.find(p => p.id === item.productId || String(p.id) === String(item.productId));
-                              const availableStock = prod ? (prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0)) : 999;
                               if (item.quantity >= availableStock) {
                                 message.warning(`Only ${availableStock} units available in stock.`);
                                 return;
                               }
                               updateQuantity(item.productId, item.quantity + 1);
                             }}
-                            style={{ padding: 0, width: 20, height: 20 }}
+                            className={`w-6 h-6 rounded flex items-center justify-center bg-transparent border-0 text-[#0f172a] ${item.quantity >= availableStock ? 'opacity-35' : ''}`}
+                          >
+                            <PlusOutlined style={{ fontSize: 12 }} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.productId)}
+                            aria-label="Remove item"
+                            className="w-7 h-7 rounded-md bg-[#fff1f0] border-0 flex items-center justify-center ml-1"
+                          >
+                            <DeleteOutlined style={{ fontSize: 14, color: '#ff4d4f' }} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-[#f1f5f9] pt-3 mt-1.5">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-sm font-medium text-[#64748b]">Total</span>
+                    <span className="text-[18px] font-extrabold text-[#0f172a]">{formatPrice(cartTotal)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canBuy}
+                    onClick={handleProceedToCheckout}
+                    className={`w-full py-3 rounded-[10px] border-0 text-white text-sm font-bold ${
+                      !canBuy ? 'bg-[#94a3b8] cursor-not-allowed' : 'bg-[#1677ff]'
+                    }`}
+                  >
+                    Checkout
+                  </button>
+                </div>
+              </>
+            )}
+          </Modal>
+        ) : (
+          <Drawer title="Your Cart" onClose={() => setShowCartDrawer(false)} open={showCartDrawer} width={380}>
+            {cartItems.length === 0 ? <Empty description="Cart is empty" /> : (
+              <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <Space direction="vertical" style={{ flex: 1, overflow: 'auto', width: '100%' }}>
+                  {cartItems.map(item => (
+                    <Card key={item.id} size="small">
+                      <Row align="middle" gutter={12}>
+                        <Col span={4}><Avatar src={item.image} shape="square" /></Col>
+                        <Col span={9}><Text strong>{item.name}</Text><div>{formatPrice(item.price)}</div></Col>
+                        <Col span={8} style={{ textAlign: 'right' }}>
+                          <Space align="center" size={2}>
+                            <Button
+                              size="small"
+                              type="text"
+                              icon={<MinusOutlined />}
+                              onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                              style={{ padding: 0, width: 20, height: 20 }}
+                            />
+                            <InputNumber
+                              size="small"
+                              min={1}
+                              value={item.quantity}
+                              onChange={(val) => {
+                                if (val === null || val === undefined || isNaN(val)) return;
+                                const rounded = Math.round(val);
+                                const prod = products.find(p => p.id === item.productId || String(p.id) === String(item.productId));
+                                const availableStock = prod ? (prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0)) : 999;
+                                if (rounded <= 0) {
+                                  removeItem(item.productId);
+                                } else if (rounded > availableStock) {
+                                  message.warning(`Only ${availableStock} units available in stock.`);
+                                  updateQuantity(item.productId, availableStock);
+                                } else {
+                                  updateQuantity(item.productId, rounded);
+                                }
+                              }}
+                              style={{ width: 40, textAlign: 'center' }}
+                              bordered={false}
+                              controls={false}
+                            />
+                            <Button
+                              size="small"
+                              type="text"
+                              icon={<PlusOutlined />}
+                              onClick={() => {
+                                const prod = products.find(p => p.id === item.productId || String(p.id) === String(item.productId));
+                                const availableStock = prod ? (prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0)) : 999;
+                                if (item.quantity >= availableStock) {
+                                  message.warning(`Only ${availableStock} units available in stock.`);
+                                  return;
+                                }
+                                updateQuantity(item.productId, item.quantity + 1);
+                              }}
+                              style={{ padding: 0, width: 20, height: 20 }}
+                            />
+                          </Space>
+                        </Col>
+                        <Col span={3} style={{ textAlign: 'right' }}>
+                          <Button
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            onClick={() => removeItem(item.productId)}
                           />
-                        </Space>
-                      </Col>
-                      <Col span={3} style={{ textAlign: 'right' }}>
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
-                          onClick={() => removeItem(item.productId)}
-                        />
-                      </Col>
-                    </Row>
-                  </Card>
-                ))}
-              </Space>
-              <Divider />
-              <div style={{ padding: 16 }}>
-                <Row justify="space-between" style={{ marginBottom: 16 }}><Text>Total</Text><Title level={4} style={{ margin: 0 }}>{formatPrice(cartTotal)}</Title></Row>
-                <Button
-                  type="primary"
-                  block
-                  size="large"
-                  onClick={() => {
-                    if (!canBuy) {
-                      message.error('You must be approved by this retailer before placing orders. Please send a link request and wait for approval.');
-                      return;
-                    }
-                    // Validate all cart items against loaded products stock
-                    for (const item of cartItems) {
-                      const prod = products.find(p => p.id === item.productId || String(p.id) === String(item.productId));
-                      if (prod) {
-                        const availableStock = prod.stock !== undefined ? prod.stock : (prod.variants?.[0]?.inventory_quantity || 0);
-                        if (item.quantity > availableStock) {
-                          message.error(`Cannot proceed. ${item.name} quantity in cart (${item.quantity}) exceeds available stock (${availableStock}).`);
-                          return;
-                        }
-                      }
-                    }
-                    setShowCartDrawer(false);
-                    setShowCheckoutModal(true);
-                  }}
-                  disabled={!canBuy}
-                >
-                  Checkout
-                </Button>
+                        </Col>
+                      </Row>
+                    </Card>
+                  ))}
+                </Space>
+                <Divider />
+                <div style={{ padding: 16 }}>
+                  <Row justify="space-between" style={{ marginBottom: 16 }}><Text>Total</Text><Title level={4} style={{ margin: 0 }}>{formatPrice(cartTotal)}</Title></Row>
+                  <Button
+                    type="primary"
+                    block
+                    size="large"
+                    onClick={handleProceedToCheckout}
+                    disabled={!canBuy}
+                  >
+                    Checkout
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
-        </Drawer>
+            )}
+          </Drawer>
+        )}
       </div>
     </ConfigProvider>
   );
