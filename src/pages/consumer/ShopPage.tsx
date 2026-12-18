@@ -897,7 +897,7 @@ export const ShopPage = () => {
                 <div style={{ marginBottom: 24, padding: 16, background: '#f6ffed', borderRadius: 8, border: '1px solid #b7eb8f' }}>
                   <Text type="success" strong><StarFilled /> Earn Gas Rewards!</Text>
                   <Paragraph style={{ margin: '8px 0', fontSize: 13 }}>
-                    Earn gas rewards with your eligible purchases. Your rewards will be credited directly to your Gas Reward Wallet.
+                    Earn free gas with every purchase.
                   </Paragraph>
                   {gasRewardWalletId ? (
                     <Form.Item
