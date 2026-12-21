@@ -172,7 +172,7 @@ export const WalletPage = () => {
     setError(null);
 
     try {
-      const [walletRes, transactionsRes, statsRes] = await Promise.all([
+      const [walletResult, transactionsResult, statsResult] = await Promise.allSettled([
         retailerApi.getWallet(),
         retailerApi.getWalletTransactions({
           limit: transactionPagination.pageSize,
@@ -181,20 +181,36 @@ export const WalletPage = () => {
         retailerApi.getDashboardStats(),
       ]);
 
-      setWallet(walletRes.data?.wallet || walletRes.data);
-      setTransactions(transactionsRes.data?.transactions || []);
-      setTransactionPagination(prev => ({ ...prev, total: transactionsRes.data?.total || 0 }));
-      setDashboardStats(statsRes.data?.stats || null);
+      if (walletResult.status === 'fulfilled') {
+        const walletRes = walletResult.value;
+        setWallet(walletRes.data?.wallet || walletRes.data);
+      } else {
+        console.error('Wallet fetch error:', walletResult.reason);
+        setWallet({
+          balance: 0,
+          currency: 'RWF',
+          wallet_id: 'N/A',
+          status: 'active',
+          created_at: new Date().toISOString(),
+        });
+      }
+
+      if (transactionsResult.status === 'fulfilled') {
+        const transactionsRes = transactionsResult.value;
+        setTransactions(transactionsRes.data?.transactions || []);
+        setTransactionPagination(prev => ({ ...prev, total: transactionsRes.data?.total || 0 }));
+      } else {
+        console.error('Wallet transactions fetch error:', transactionsResult.reason);
+      }
+
+      if (statsResult.status === 'fulfilled') {
+        const statsRes = statsResult.value;
+        setDashboardStats(statsRes.data?.stats || null);
+      } else {
+        console.error('Dashboard stats fetch error:', statsResult.reason);
+      }
     } catch (err: any) {
       console.error('Wallet data error:', err);
-      // Create mock data if API fails
-      setWallet({
-        balance: 0,
-        currency: 'RWF',
-        wallet_id: 'N/A',
-        status: 'active',
-        created_at: new Date().toISOString(),
-      });
     } finally {
       setLoading(false);
       setRefreshing(false);

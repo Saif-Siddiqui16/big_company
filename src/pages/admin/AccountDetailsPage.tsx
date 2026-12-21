@@ -2132,19 +2132,26 @@ const AccountDetailsPage: React.FC = () => {
 
     // ── Derived inventory data ──
     const rawProducts: any[] = accountData.products || [];
-    const normalizedProducts = rawProducts.map((p: any) => ({
-      ...p,
-      cost_price: p.supplierCost || p.costPrice || p.cost_price || 0,
-      wholesale_price: p.price || p.wholesale_price || 0,
-      low_stock_threshold: p.lowStockThreshold || p.low_stock_threshold || 10,
-      invoice_number: p.invoiceNumber || p.invoice_number || '',
-      taxType: p.taxType || 'B',
-    }));
+    const normalizedProducts = rawProducts.map((p: any) => {
+      const costPrice = p.supplierCost !== null && p.supplierCost !== undefined && p.supplierCost > 0
+        ? p.supplierCost
+        : (p.costPrice || p.cost_price || 0);
+      const rawPrice = p.price ?? p.wholesale_price ?? 0;
+      const wholesalePrice = rawPrice === 0 ? costPrice : rawPrice;
+      return {
+        ...p,
+        cost_price: costPrice,
+        wholesale_price: wholesalePrice,
+        low_stock_threshold: p.lowStockThreshold || p.low_stock_threshold || 0,
+        invoice_number: p.invoiceNumber || p.invoice_number || '',
+        taxType: p.taxType || 'B',
+      };
+    });
 
     const wsInvFiltered = normalizedProducts.filter((p: any) => {
       const matchSearch = !wsInvSearchQuery || p.name.toLowerCase().includes(wsInvSearchQuery.toLowerCase()) || p.sku?.toLowerCase().includes(wsInvSearchQuery.toLowerCase());
       const matchCat = !wsInvCategoryFilter || p.category === wsInvCategoryFilter;
-      const matchLow = !wsInvLowStockFilter || (p.stock > 0 && p.stock <= p.low_stock_threshold);
+      const matchLow = !wsInvLowStockFilter || (p.low_stock_threshold > 0 && p.stock > 0 && p.stock <= p.low_stock_threshold);
       return matchSearch && matchCat && matchLow;
     });
 
@@ -2153,7 +2160,7 @@ const AccountDetailsPage: React.FC = () => {
       stock_value_supplier_cost: normalizedProducts.reduce((s: number, p: any) => s + p.stock * p.cost_price, 0),
       stock_value_wholesaler_price: normalizedProducts.reduce((s: number, p: any) => s + p.stock * p.wholesale_price, 0),
       stock_profit_margin: normalizedProducts.reduce((s: number, p: any) => s + p.stock * (p.wholesale_price - p.cost_price), 0),
-      low_stock_count: normalizedProducts.filter((p: any) => p.stock > 0 && p.stock <= p.low_stock_threshold).length,
+      low_stock_count: normalizedProducts.filter((p: any) => p.low_stock_threshold > 0 && p.stock > 0 && p.stock <= p.low_stock_threshold).length,
       out_of_stock_count: normalizedProducts.filter((p: any) => p.stock === 0).length,
     };
 

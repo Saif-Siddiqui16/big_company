@@ -151,7 +151,7 @@ const WholesalerManagementPage: React.FC = () => {
           message.success('Wholesaler deleted successfully');
           loadWholesalers();
         } catch (error: any) {
-          message.error('Failed to delete wholesaler');
+          message.error(error.response?.data?.error || error.response?.data?.message || 'Failed to delete wholesaler');
         }
       },
     });
